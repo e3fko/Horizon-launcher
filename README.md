@@ -4,14 +4,13 @@
 
 Launcher pre **1 DIN čínske Android rádio s pevným pásovým displejom** (napr. 1280×320, 1024×300).
 Celé rozhranie je v jednom rade: dlaždice | mapa | hudba | hodiny + palubný počítač.
-Vychádza z Altea Launchera pre 2 DIN / 9" rádiá (1024×600, 1280×720) –
+Vychádza z Launchera pre 2 DIN / 9" rádiá (1024×600, 1280×720) –
 [e3fko/altealauncher](https://github.com/e3fko/altealauncher).
 
-- Balík `sk.horizon.launcher` – dá sa nainštalovať popri Altea Launcheri.
 - Rozhranie sa samo prispôsobí výške displeja (pri malej výške zmenší hustotu, aby sa všetko zmestilo).
   Ak je na konkrétnom rádiu všetko priveľké/primalé: **Nastavenia → Vzhľad → Veľkosť rozhrania** (80–125 %).
 - Celá obrazovka (skryté systémové lišty) je predvolene zapnutá – na nízkom displeji by zaberali veľa miesta.
-- Zálohy na USB kľúč idú do priečinka `HorizonZaloha`. Obnoviť sa dá aj záloha z Altea Launchera (opačne nie).
+- Zálohy na USB kľúč idú do priečinka `HorizonZaloha`.
 
 ## Čo vie
 
