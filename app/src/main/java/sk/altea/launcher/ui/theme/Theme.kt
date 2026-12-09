@@ -1,11 +1,16 @@
 package sk.altea.launcher.ui.theme
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 
 data class Accent(val name: String, val color: Color)
 
@@ -44,5 +49,24 @@ fun AlteaTheme(accent: Color, content: @Composable () -> Unit) {
     )
     MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(LocalContentColor provides Color.White, content = content)
+    }
+}
+
+/** Najmenšia výška rozhrania v dp, pre ktorú je navrhnuté rozloženie 1 DIN. */
+const val MIN_HEIGHT_DP = 236f
+
+/**
+ * 1 DIN pásový displej (napr. 1280×320): rádiá hlásia rôznu hustotu. Ak by bola výška menšia ako
+ * [MIN_HEIGHT_DP], hustota sa zníži, aby sa rozhranie vždy zmestilo. [scalePercent] = ručná úprava
+ * veľkosti z Nastavení (100 = automaticky).
+ */
+@Composable
+fun StripDensity(scalePercent: Int, content: @Composable () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val base = LocalDensity.current
+        var d = base.density
+        if (constraints.hasBoundedHeight && constraints.maxHeight / d < MIN_HEIGHT_DP) d = constraints.maxHeight / MIN_HEIGHT_DP
+        d *= scalePercent / 100f
+        CompositionLocalProvider(LocalDensity provides Density(d, base.fontScale.coerceAtMost(1.1f)), content = content)
     }
 }

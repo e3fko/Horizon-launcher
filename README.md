@@ -1,13 +1,21 @@
-# Altea Launcher
+# Altea Launcher 1 DIN
 
-Moderný tmavý launcher pre Android rádio (9" čínske rádiá FYT / MTCD / Android 7–14).
-Optimalizovaný na šírku – 1024×600 aj 1280×720.
+Verzia launchera pre **1 DIN čínske Android rádio s pevným pásovým displejom** (napr. 1280×320, 1024×300).
+Celé rozhranie je v jednom rade: dlaždice | mapa | hudba | hodiny + palubný počítač.
+Pôvodná verzia pre 2 DIN / 9" rádiá (1024×600, 1280×720) je v repozitári
+[e3fko/altealauncher](https://github.com/e3fko/altealauncher).
+
+- Balík `sk.altea.launcher.din1` – dá sa nainštalovať popri 2 DIN verzii.
+- Rozhranie sa samo prispôsobí výške displeja (pri malej výške zmenší hustotu, aby sa všetko zmestilo).
+  Ak je na konkrétnom rádiu všetko priveľké/primalé: **Nastavenia → Vzhľad → Veľkosť rozhrania** (80–125 %).
+- Celá obrazovka (skryté systémové lišty) je predvolene zapnutá – na nízkom displeji by zaberali veľa miesta.
+- Zálohy na USB sú kompatibilné s 2 DIN verziou (obnova funguje oboma smermi).
 
 ## Čo vie
 
 | Časť | Funkcia |
 |---|---|
-| Bočný panel | hodiny, Navigácia, Hudba, Telefón, obľúbená aplikácia, Aplikácie, Nastavenia – **podrž ikonu = zmena aplikácie** |
+| Dlaždice (2×4) | Navigácia, Hudba, Telefón, obľúbená aplikácia, Aplikácie, Auto, Nastavenia, Spánok – **podrž ikonu = zmena aplikácie** |
 | Offline mapa | Mapsforge mapa s polohou z GPS, tmavý režim, zoom – **bez internetu a bez SIM**; ťuknutie otvorí navigáciu |
 | Pokyny navigácie | „↱ 300 m Hlavná“ prečítané z upozornení Google Máp / Mapy.com / Waze / OsmAnd |
 | Hudba | čo práve hrá (Spotify, YouTube Music, rádio, BT audio…), obal albumu, priebeh, ◀◀ ▶/❚❚ ▶▶ |
@@ -26,7 +34,7 @@ Tlačidlo **Späť** launcher nikdy nezavrie, tlačidlo **Domov** zavrie zásuvk
 
 ### Možnosť A – Android Studio (odporúčané)
 1. Nainštaluj Android Studio (Ladybug 2024.2 alebo novšie).
-2. **File → Open** → vyber priečinok `AlteaLauncher`.
+2. **File → Open** → vyber priečinok `AlteaLauncher1DIN`.
 3. Počkaj na Gradle Sync (prvýkrát stiahne závislosti, chvíľu to trvá).
 4. **Build → Build App Bundle(s) / APK(s) → Build APK(s)**.
 5. APK nájdeš v `app/build/outputs/apk/debug/app-debug.apk`.
@@ -34,7 +42,7 @@ Tlačidlo **Späť** launcher nikdy nezavrie, tlačidlo **Domov** zavrie zásuvk
 ### Možnosť B – GitHub (bez inštalácie čohokoľvek)
 1. Nahraj priečinok do nového GitHub repozitára.
 2. Záložka **Actions** → workflow *Build APK* sa spustí sám.
-3. Po dobehnutí stiahni artefakt **AlteaLauncher-apk**.
+3. Po dobehnutí stiahni artefakt **AlteaLauncher1DIN-apk**.
 
 ## 2. Inštalácia do rádia
 1. Skopíruj APK na USB kľúč → v rádiu otvor cez správcu súborov → Inštalovať
@@ -49,12 +57,12 @@ Tlačidlo **Späť** launcher nikdy nezavrie, tlačidlo **Domov** zavrie zásuvk
 Pripoj rádio k PC cez USB/ADB (alebo cez Wi-Fi ADB) a spusti:
 
 ```
-adb shell cmd notification allow_listener sk.altea.launcher/sk.altea.launcher.media.MediaListenerService
+adb shell cmd notification allow_listener sk.altea.launcher.din1/sk.altea.launcher.media.MediaListenerService
 ```
 
 Na Android 7–8:
 ```
-adb shell settings put secure enabled_notification_listeners sk.altea.launcher/sk.altea.launcher.media.MediaListenerService
+adb shell settings put secure enabled_notification_listeners sk.altea.launcher.din1/sk.altea.launcher.media.MediaListenerService
 ```
 
 ## Offline mapa (bez SIM karty)

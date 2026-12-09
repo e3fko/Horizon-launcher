@@ -92,21 +92,24 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(Palette.Bg0.copy(alpha = 0.98f))
             .blockTouches()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.screen = Screen.HOME }) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Späť")
-            }
-            Spacer(Modifier.width(8.dp))
-            Text("Nastavenia", fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-        }
-        Spacer(Modifier.height(14.dp))
-        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        ScreenHeader("Nastavenia", onBack = { vm.screen = Screen.HOME })
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             // ---------- vzhľad ----------
             GlassCard(Modifier.weight(1f).fillMaxHeight()) {
-                Column(Modifier.fillMaxSize().verticalScroll(leftScroll).padding(20.dp)) {
+                Column(Modifier.fillMaxSize().verticalScroll(leftScroll).padding(14.dp)) {
                     SectionLabel("Vzhľad")
+                    Spacer(Modifier.height(8.dp))
+                    Text("Veľkosť rozhrania", fontSize = 17.sp)
+                    Spacer(Modifier.height(6.dp))
+                    ChoiceRow(listOf(80, 90, 100, 110, 125), vm.uiScale, { if (it == 100) "Auto" else "$it %" }, vm::updateUiScale)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Ak sú na displeji rádia prvky príliš malé alebo sa nezmestia, zmeň veľkosť.",
+                        fontSize = 13.sp, color = Palette.TextSecondary,
+                    )
                     Spacer(Modifier.height(14.dp))
                     Text("Farba zvýraznenia", fontSize = 17.sp)
                     Spacer(Modifier.height(10.dp))
@@ -115,7 +118,7 @@ fun SettingsScreen(
                             val selected = i == vm.accentIndex
                             Box(
                                 Modifier
-                                    .size(46.dp)
+                                    .size(40.dp)
                                     .clip(CircleShape)
                                     .background(a.color)
                                     .border(if (selected) 3.dp else 0.dp, Color.White, CircleShape)
@@ -210,7 +213,7 @@ fun SettingsScreen(
                         }
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text("Spánok zapneš aj ťuknutím na mesiac v rohu mapy či na hodiny v bočnom paneli.", fontSize = 13.sp, color = Palette.TextSecondary)
+                    Text("Spánok zapneš aj dlaždicou s mesiacom alebo ťuknutím na hodiny.", fontSize = 13.sp, color = Palette.TextSecondary)
 
                     Spacer(Modifier.height(18.dp))
                     SectionLabel("Offline mapa")
@@ -268,7 +271,7 @@ fun SettingsScreen(
 
             // ---------- systém ----------
             GlassCard(Modifier.weight(1f).fillMaxHeight()) {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)) {
                     SectionLabel("Systém a povolenia")
                     Spacer(Modifier.height(8.dp))
                     ActionRow(
@@ -285,10 +288,10 @@ fun SettingsScreen(
                     ActionRow(Icons.Rounded.Settings, "Systémové nastavenia", "Nastavenia Androidu v rádiu") {
                         vm.openSystemSettings()
                     }
-                    ActionRow(Icons.Rounded.Restore, "Obnoviť panel", "Vráti predvolené aplikácie v bočnom paneli") {
+                    ActionRow(Icons.Rounded.Restore, "Obnoviť panel", "Vráti predvolené aplikácie v paneli dlaždíc") {
                         vm.resetDock()
                     }
-                    ActionRow(Icons.Rounded.Speed, "Vynulovať palubný počítač", "Alebo podrž kartu palubného počítača") {
+                    ActionRow(Icons.Rounded.Speed, "Vynulovať palubný počítač", "Alebo podrž kilometre pod hodinami") {
                         vm.resetTrip()
                     }
                     Spacer(Modifier.height(14.dp))
@@ -319,14 +322,14 @@ fun SettingsScreen(
                     SectionLabel("Tipy", Palette.TextSecondary)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "• Podrž ikonu v bočnom paneli a vyber inú aplikáciu.\n" +
-                            "• Mapou posúvaš prstom, navigáciu otvorí modré tlačidlo v bočnom paneli.\n" +
+                        "• Podrž dlaždicu vľavo a vyber inú aplikáciu.\n" +
+                            "• Mapou posúvaš prstom, navigáciu otvorí modrá dlaždica vľavo.\n" +
                             "• Ak rádio nemá obrazovku prístupu k upozorneniam, povoľ ho cez ADB:",
                         fontSize = 14.sp, color = Palette.TextSecondary, lineHeight = 20.sp,
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "adb shell cmd notification allow_listener sk.altea.launcher/sk.altea.launcher.media.MediaListenerService",
+                        "adb shell cmd notification allow_listener ${vm.packageName}/sk.altea.launcher.media.MediaListenerService",
                         fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Color.White,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -335,7 +338,7 @@ fun SettingsScreen(
                             .padding(10.dp),
                     )
                     Spacer(Modifier.height(12.dp))
-                    Text("Altea Launcher 2.12", fontSize = 12.sp, color = Palette.TextMuted)
+                    Text("Altea Launcher 1 DIN ${vm.versionName}", fontSize = 12.sp, color = Palette.TextMuted)
                 }
             }
         }
@@ -396,18 +399,12 @@ private fun MapLayersPage(vm: LauncherViewModel, onBack: () -> Unit) {
             .fillMaxSize()
             .background(Palette.Bg0.copy(alpha = 0.98f))
             .blockTouches()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Späť")
-            }
-            Spacer(Modifier.width(8.dp))
-            Text("Čo zobrazovať na mape", fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-        }
-        Spacer(Modifier.height(14.dp))
+        ScreenHeader("Čo zobrazovať na mape", onBack = onBack)
+        Spacer(Modifier.height(6.dp))
         GlassCard(Modifier.weight(1f).fillMaxWidth()) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)) {
                 MapLayersPicker(vm)
             }
         }
@@ -499,7 +496,7 @@ private fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChan
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .clickable { onChange(!checked) }
-            .padding(horizontal = 6.dp, vertical = 10.dp),
+            .padding(horizontal = 6.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -526,11 +523,11 @@ private fun ActionRow(icon: ImageVector, title: String, subtitle: String, onClic
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 10.dp),
+            .padding(horizontal = 6.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(accent.copy(alpha = 0.15f)),
+            Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(accent.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, null, tint = accent, modifier = Modifier.size(22.dp))

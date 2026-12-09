@@ -5,6 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -84,7 +87,7 @@ fun SleepScreen(vm: LauncherViewModel) {
             Box(
                 Modifier
                     .fillMaxHeight()
-                    .fillMaxWidth(0.62f)
+                    .fillMaxWidth(0.7f)
                     .background(
                         Brush.horizontalGradient(
                             0f to Color.Black,
@@ -95,48 +98,52 @@ fun SleepScreen(vm: LauncherViewModel) {
             )
         }
 
-        // 3) hodiny
-        Column(
-            Modifier
-                .fillMaxHeight()
-                .padding(start = 64.dp, top = 40.dp, bottom = 36.dp),
-        ) {
-            Spacer(Modifier.weight(1f))
-            Text(
-                time,
-                fontSize = 128.sp,
-                fontWeight = FontWeight.Light,
-                color = SleepText,
-                letterSpacing = (-3).sp,
-                maxLines = 1,
-            )
-            Text(
-                dateFmt.format(Date(now)).replaceFirstChar { it.uppercase() },
-                fontSize = 22.sp,
-                color = SleepDim,
-            )
-            Spacer(Modifier.height(26.dp))
-
-            if (hasFix && gps.speedKmh > 0f) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(gps.speedKmh.roundToInt().toString(), fontSize = 36.sp, color = SleepText)
-                    Spacer(Modifier.width(6.dp))
-                    Text("km/h", fontSize = 15.sp, color = SleepDim, modifier = Modifier.padding(bottom = 6.dp))
-                }
-                Spacer(Modifier.height(12.dp))
-            }
-
-            if (media.hasSession && media.title.isNotBlank()) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth(0.4f)) {
-                    Icon(Icons.Rounded.MusicNote, null, tint = SleepDim, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(10.dp))
+        // 3) hodiny – na pásovom displeji vedľa seba: veľký čas | dátum, rýchlosť, hudba
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            // veľkosť písma podľa výšky pásu (cca 55 % výšky)
+            val timeSize = with(LocalDensity.current) { (maxHeight * 0.55f).toSp() }.value.coerceIn(48f, 128f).sp
+            Row(
+                Modifier.fillMaxSize().padding(start = 40.dp, end = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    time,
+                    fontSize = timeSize,
+                    fontWeight = FontWeight.Light,
+                    color = SleepText,
+                    letterSpacing = (-2).sp,
+                    maxLines = 1,
+                    lineHeight = timeSize,
+                )
+                Spacer(Modifier.width(28.dp))
+                Column(Modifier.widthIn(max = 340.dp)) {
                     Text(
-                        listOf(media.title, media.artist).filter { it.isNotBlank() }.joinToString(" – "),
-                        fontSize = 16.sp, color = SleepDim, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        dateFmt.format(Date(now)).replaceFirstChar { it.uppercase() },
+                        fontSize = 20.sp,
+                        color = SleepDim,
+                        maxLines = 1,
                     )
+                    if (hasFix && gps.speedKmh > 0f) {
+                        Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(gps.speedKmh.roundToInt().toString(), fontSize = 30.sp, color = SleepText)
+                            Spacer(Modifier.width(6.dp))
+                            Text("km/h", fontSize = 14.sp, color = SleepDim, modifier = Modifier.padding(bottom = 5.dp))
+                        }
+                    }
+                    if (media.hasSession && media.title.isNotBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.MusicNote, null, tint = SleepDim, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                listOf(media.title, media.artist).filter { it.isNotBlank() }.joinToString(" – "),
+                                fontSize = 15.sp, color = SleepDim, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             }
-            Spacer(Modifier.weight(1f))
         }
 
         // 4) ťuknutie kdekoľvek = späť (nad mapou, aby dotyk nezachytila ona)

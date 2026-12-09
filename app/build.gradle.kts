@@ -9,11 +9,11 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "sk.altea.launcher"
+        applicationId = "sk.altea.launcher.din1" // iný balík ako 2 DIN verzia – dajú sa mať obe naraz
         minSdk = 24          // Android 7.0+ (väčšina čínskych rádií)
         targetSdk = 35
-        versionCode = 16
-        versionName = "2.12"
+        versionCode = 1
+        versionName = "1.0"
     }
 
     buildTypes {

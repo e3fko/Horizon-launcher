@@ -1,15 +1,20 @@
-# Altea Launcher – kontext pre Claude Code
+# Altea Launcher 1 DIN – kontext pre Claude Code
 
-Android launcher (domovská obrazovka) pre čínske Android rádio v aute **Seat Altea**.
+Android launcher (domovská obrazovka) pre čínske Android rádio v aute **Seat Altea** – **verzia pre 1 DIN
+rádio s pevným pásovým displejom** (napr. 1280×320). Vznikla kópiou 2 DIN verzie v2.12
+(`../Altealauncher`, github.com/e3fko/altealauncher) – tá sa ďalej vyvíja samostatne, opravy treba prenášať ručne.
 Majiteľ komunikuje po **slovensky** – odpovedaj po slovensky, UI texty sú po slovensky.
 Chce kompletné, funkčné riešenia (nie útržky) a vždy otestované pred odovzdaním.
 
 ## Technológie
 - Kotlin 2.0.21, Jetpack Compose (BOM 2024.10.01), Material 3, AGP 8.7.3, Gradle 8.9, JDK 17
-- minSdk 24, targetSdk 35, balík `sk.altea.launcher`
+- minSdk 24, targetSdk 35, namespace `sk.altea.launcher`, **applicationId `sk.altea.launcher.din1`**
+  (dá sa mať nainštalované popri 2 DIN verzii; `run-as`/`adb` príkazy používajú `sk.altea.launcher.din1`)
 - Offline mapy: **Mapsforge 0.25.0** (`mapsforge-map-android`, `mapsforge-themes`, `androidsvg 1.4`)
 - Žiadne Google Play Services, rádio **nemá SIM ani internet** – všetko musí fungovať offline.
-- Cieľové rozlíšenie: na šírku 1024×600 a 1280×720 (testuje sa aj na tablete)
+- Cieľové rozlíšenie: pásový displej 1280×320 / 1024×300 (pomer ~4:1). Rozloženie je navrhnuté pre výšku
+  236–320 dp; `ui/theme/Theme.kt` `StripDensity` zníži hustotu, ak by výška bola < `MIN_HEIGHT_DP` (236),
+  a násobí ju voľbou „Veľkosť rozhrania“ (Prefs `uiScale`, 100 = auto). Celá obrazovka je predvolene zapnutá.
 
 ## Build
 - `./gradlew :app:assembleDebug` (ak chýba wrapper: `gradle wrapper --gradle-version 8.9`)
@@ -24,9 +29,13 @@ Chce kompletné, funkčné riešenia (nie útržky) a vždy otestované pred odo
 - `location/SpeedRepository.kt` – GPS (LocationManager), palubný počítač, 0–100, satelity, archív jázd
 - `media/` – `MediaRepository` (MediaSession – čo hrá), `MediaListenerService` (NotificationListener,
   zároveň číta pokyny navigácie z notifikácií Google Máp / Mapy.com / Waze → `NavInfo`)
-- `ui/` – `HomeScreen` (bočný panel + mapa + hudba + palubný počítač), `OfflineMap` (Mapsforge v AndroidView),
+- `ui/` – `HomeScreen` (jeden rad: dlaždice 2×4 | mapa | hudba | hodiny + palubný počítač; tlačidlá mapy
+  vodorovne dole vpravo, pripomienka vpravo hore), `OfflineMap` (Mapsforge v AndroidView),
   `SleepScreen` (hodiny + obrysová mapa, téma `assets/outline_theme.xml`), `TripScreen`, `CarScreen`,
-  `SettingsScreen`, `AppDrawer` (+ `AppPickerDialog`), `LauncherRoot`, `theme/Theme.kt`
+  `SettingsScreen`, `AppDrawer` (+ `AppPickerDialog`, vodorovne posúvaná mriežka), `LauncherRoot`, `theme/Theme.kt`
+- 1 DIN UI pravidlá: podstránky majú kompaktnú hlavičku `ScreenHeader` (44 dp, `Components.kt`), `SearchField`
+  je vlastné 44 dp pole (OutlinedTextField má min. 56 dp); formuláre (`FormDialog` v CarScreen) pri otvorenej
+  klávesnici skryjú nadpis a zmenšia sa nad ňu (`imePadding`), inak by klávesnica prekryla všetko.
 
 ## Dôležité detaily / pasce
 - Mapový súbor sa kopíruje do `files/maps/current.map` (import cez systémový prehliadač súborov).
@@ -54,7 +63,7 @@ Chce kompletné, funkčné riešenia (nie útržky) a vždy otestované pred odo
 - **Jas podľa slnka (v2.10):** `SunCalc.dayFactor` (plynulý prechod ±40 min pri súmraku), slučka v `MainActivity`
   (každú minútu, beží aj na pozadí). S povolením WRITE_SETTINGS mení systémový jas, inak iba jas okna launchera.
 - **Domov (v2.10):** Prefs `homeLat/homeLon` (Long bity), `vm.homeEstimate` (vzdušne × 1,4/1,25, rýchlosť z jázd),
-  `HomeChip` na mape (ťuk = navigácia cez aplikáciu z bočného panela), domček = Marker v `OfflineMap`.
+  `HomeChip` na mape (ťuk = navigácia cez aplikáciu z modrej dlaždice), domček = Marker v `OfflineMap`.
 - **Štatistiky (v2.10):** záložka v `CarScreen` – km po mesiacoch z histórie jázd + prebiehajúcej jazdy, palivo z tankovaní.
 
 - **Hudba po naštartovaní (v2.11):** prvý `onStart` do 5 min od bootu alebo rozsvietenie displeja po ≥ 60 s tme
@@ -83,8 +92,10 @@ Chce kompletné, funkčné riešenia (nie útržky) a vždy otestované pred odo
 - Lokálne prostredie (Windows): JDK 17 v `~/.jdks/jdk-17.*` (JBR Android Studia je Java 25 – Gradle 8.9 na nej nebeží),
   SDK v `%LOCALAPPDATA%\Android\Sdk`, `local.properties` (negitovaný) so `sdk.dir`.
 - Emulátor: AVD `Altea_Tablet_1280x720` (API 30 google_apis, na šírku). Obraz API 37 na tomto PC padá (system_server).
+  **1 DIN pás simuluj:** `adb shell wm size 1280x320` + `adb shell wm density 160` (alebo 240 = test zmenšenia hustoty);
+  späť `wm size reset` / `wm density reset`. Prvé `wm size` po štarte emulátora niekedy neprejde – zopakovať.
 - Mapu do aplikácie bez importu: `adb push slovakia.map /data/local/tmp/` +
-  `adb shell run-as sk.altea.launcher sh -c 'mkdir -p files/maps && cp /data/local/tmp/slovakia.map files/maps/current.map'`.
-- Emulátor: tablet na šírku 1280×800 alebo vlastný 1024×600, API 30+.
+  `adb shell run-as sk.altea.launcher.din1 sh -c 'mkdir -p files/maps && cp /data/local/tmp/slovakia.map files/maps/current.map'`.
+  Z 2 DIN verzie v tom istom emulátore: `adb shell "run-as sk.altea.launcher cat files/maps/current.map | run-as sk.altea.launcher.din1 sh -c 'mkdir -p files/maps && cat > files/maps/current.map'"`.
 - Poloha / jazda: `adb emu geo fix <lon> <lat>` alebo GPX trasa v Extended controls emulátora.
 - Screenshot: `adb exec-out screencap -p > screen.png`, pády: `adb logcat -b crash`.

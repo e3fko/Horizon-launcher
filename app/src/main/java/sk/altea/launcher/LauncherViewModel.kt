@@ -77,6 +77,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var carName by mutableStateOf(prefs.carName)
         private set
+    var uiScale by mutableIntStateOf(prefs.uiScale.coerceIn(70, 140))
+        private set
     var mediaAccess by mutableStateOf(false)
         private set
     var locationGranted by mutableStateOf(false)
@@ -820,6 +822,16 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     fun updateFullscreen(v: Boolean) {
         fullscreen = v
         prefs.fullscreen = v
+    }
+
+    val packageName: String get() = ctx.packageName
+    val versionName: String by lazy {
+        runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: ""
+    }
+
+    fun updateUiScale(v: Int) {
+        uiScale = v
+        prefs.uiScale = v
     }
 
     fun updateCarName(v: String) {

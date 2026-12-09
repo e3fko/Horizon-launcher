@@ -160,18 +160,14 @@ fun LauncherRoot(
             Dialog(onDismissRequest = { vm.dismissCrash() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
                 Column(
                     Modifier
-                        .fillMaxWidth(0.85f)
-                        .fillMaxHeight(0.85f)
-                        .clip(RoundedCornerShape(24.dp))
+                        .fillMaxWidth(0.9f)
+                        .fillMaxHeight(0.94f)
+                        .clip(RoundedCornerShape(20.dp))
                         .background(Palette.Dialog)
-                        .padding(22.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
-                    Text("Launcher naposledy spadol", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        "Skopíruj tento záznam a pošli ho, podľa neho sa chyba opraví.",
-                        fontSize = 14.sp, color = Palette.TextSecondary,
-                    )
-                    Spacer(Modifier.height(12.dp))
+                    Text("Launcher naposledy spadol – skopíruj záznam a pošli ho", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Spacer(Modifier.height(6.dp))
                     Box(
                         Modifier
                             .weight(1f)
@@ -183,7 +179,6 @@ fun LauncherRoot(
                     ) {
                         Text(text, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = Palette.TextSecondary)
                     }
-                    Spacer(Modifier.height(12.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = { vm.dismissCrash() }) { Text("Zavrieť", color = Palette.TextSecondary, fontSize = 16.sp) }
                         Spacer(Modifier.width(8.dp))

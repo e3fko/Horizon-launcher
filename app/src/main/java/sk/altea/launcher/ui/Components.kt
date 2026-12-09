@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -96,22 +98,24 @@ fun AppTile(
     onLongClick: (() -> Unit)? = null,
     selected: Boolean = false,
     iconSize: Dp = 60.dp,
+    width: Dp? = null,
 ) {
     val accent = MaterialTheme.colorScheme.primary
     val shape = RoundedCornerShape(20.dp)
     Column(
         Modifier
+            .then(if (width != null) Modifier.width(width) else Modifier)
             .clip(shape)
             .then(if (selected) Modifier.background(accent.copy(alpha = 0.15f)).border(1.dp, accent, shape) else Modifier)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(vertical = 12.dp, horizontal = 6.dp),
+            .padding(vertical = 6.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Image(bitmap = app.icon, contentDescription = app.label, modifier = Modifier.size(iconSize))
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             app.label,
-            fontSize = 14.sp,
+            fontSize = 13.sp,
             color = Palette.TextSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -121,25 +125,35 @@ fun AppTile(
     }
 }
 
+/** Kompaktné vyhľadávacie pole (44 dp) – OutlinedTextField má min. 56 dp, čo je na 1 DIN veľa. */
 @Composable
 fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    OutlinedTextField(
+    val accent = MaterialTheme.colorScheme.primary
+    androidx.compose.foundation.text.BasicTextField(
         value = value,
         onValueChange = onChange,
-        modifier = modifier,
         singleLine = true,
-        placeholder = { Text("Hľadať aplikáciu", color = Palette.TextMuted) },
-        leadingIcon = { Icon(Icons.Rounded.Search, null, tint = Palette.TextSecondary) },
-        shape = RoundedCornerShape(18.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = Palette.CardBorder,
-            focusedContainerColor = Palette.Card,
-            unfocusedContainerColor = Palette.Card,
-            cursorColor = MaterialTheme.colorScheme.primary,
-            focusedTextColor = Color.White,
-            unfocusedTextColor = Color.White,
-        ),
+        textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 16.sp),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(accent),
+        modifier = modifier.height(44.dp),
+        decorationBox = { inner ->
+            Row(
+                Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Palette.Card)
+                    .border(1.dp, Palette.CardBorder, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Search, null, tint = Palette.TextSecondary, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.weight(1f)) {
+                    if (value.isEmpty()) Text("Hľadať aplikáciu", color = Palette.TextMuted, fontSize = 16.sp, maxLines = 1)
+                    inner()
+                }
+            }
+        },
     )
 }
 
@@ -163,4 +177,24 @@ fun Modifier.blockTouches(): Modifier = this.clickable(
 fun formatMs(ms: Long): String {
     val total = (ms / 1000).coerceAtLeast(0)
     return "%d:%02d".format(total / 60, total % 60)
+}
+
+/** Kompaktná hlavička podstránok (1 DIN – šetrí výšku): šípka späť, názov, voliteľný obsah vpravo. */
+@Composable
+fun ScreenHeader(
+    title: String,
+    onBack: () -> Unit,
+    trailing: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
+) {
+    Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onBack),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Späť")
+        }
+        Spacer(Modifier.width(6.dp))
+        Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        trailing()
+    }
 }

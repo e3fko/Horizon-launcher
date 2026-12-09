@@ -19,8 +19,13 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putBoolean("seconds", v).apply()
 
     var fullscreen: Boolean
-        get() = sp.getBoolean("fullscreen", false)
+        get() = sp.getBoolean("fullscreen", true) // 1 DIN: na nízkom displeji lišty zaberajú príliš veľa
         set(v) = sp.edit().putBoolean("fullscreen", v).apply()
+
+    /** Veľkosť rozhrania v % (1 DIN rádiá hlásia rôznu hustotu displeja). */
+    var uiScale: Int
+        get() = sp.getInt("uiScale", 100)
+        set(v) = sp.edit().putInt("uiScale", v).apply()
 
     var carName: String
         get() = sp.getString("carName", "Seat Altea") ?: "Seat Altea"

@@ -14,7 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -55,32 +56,28 @@ fun AppDrawer(vm: LauncherViewModel) {
             .fillMaxSize()
             .background(Palette.Bg0.copy(alpha = 0.97f))
             .blockTouches()
-            .padding(horizontal = 24.dp, vertical = 18.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Aplikácie", fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.width(24.dp))
+        ScreenHeader("Aplikácie", onBack = { vm.screen = Screen.HOME }) {
+            Spacer(Modifier.width(16.dp))
+            Text(
+                "${list.size} · podrž = detail",
+                fontSize = 12.sp, color = Palette.TextMuted, maxLines = 1,
+            )
+            Spacer(Modifier.width(16.dp))
             SearchField(query, { query = it }, Modifier.weight(1f))
-            Spacer(Modifier.width(12.dp))
-            IconButton(onClick = { vm.screen = Screen.HOME }) {
-                Icon(Icons.Rounded.Close, "Zavrieť", modifier = Modifier.width(30.dp))
-            }
         }
-        Spacer(Modifier.height(14.dp))
-        Text(
-            "${list.size} aplikácií · podrž ikonu pre detail aplikácie",
-            fontSize = 13.sp, color = Palette.TextMuted,
-        )
-        Spacer(Modifier.height(8.dp))
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(116.dp),
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        Spacer(Modifier.height(6.dp))
+        // 1 DIN: nízky a široký displej -> aplikácie sa posúvajú do strán
+        LazyHorizontalGrid(
+            rows = GridCells.Adaptive(94.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(end = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             items(list, key = { it.key }) { app ->
-                AppTile(app, onClick = { vm.launch(app) }, onLongClick = { vm.openAppInfo(app) })
+                AppTile(app, onClick = { vm.launch(app) }, onLongClick = { vm.openAppInfo(app) }, iconSize = 50.dp, width = 104.dp)
             }
         }
     }
@@ -103,30 +100,34 @@ fun AppPickerDialog(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier
-                .fillMaxWidth(0.82f)
-                .fillMaxHeight(0.88f)
-                .clip(RoundedCornerShape(28.dp))
+                .fillMaxWidth(0.94f)
+                .fillMaxHeight(0.94f)
+                .clip(RoundedCornerShape(20.dp))
                 .background(Palette.Dialog)
-                .padding(20.dp),
+                .padding(horizontal = 12.dp, vertical = 6.dp),
         ) {
+            // 1 DIN: názov, hľadanie a tlačidlá v jednom riadku
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(
+                    title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 19.sp,
+                    modifier = Modifier.widthIn(max = 260.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                SearchField(query, { query = it }, Modifier.weight(1f))
                 TextButton(onClick = onClear) {
                     Text("Vyprázdniť", color = MaterialTheme.colorScheme.primary)
                 }
                 IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "Zavrieť") }
             }
-            Spacer(Modifier.height(10.dp))
-            SearchField(query, { query = it }, Modifier.fillMaxWidth())
-            Spacer(Modifier.height(10.dp))
-            Box(Modifier.weight(1f)) {
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(108.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+            Spacer(Modifier.height(4.dp))
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                LazyHorizontalGrid(
+                    rows = GridCells.Adaptive(90.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     items(list, key = { it.key }) { app ->
-                        AppTile(app, onClick = { onPick(app) }, selected = app.key == selectedKey, iconSize = 52.dp)
+                        AppTile(app, onClick = { onPick(app) }, selected = app.key == selectedKey, iconSize = 46.dp, width = 100.dp)
                     }
                 }
             }

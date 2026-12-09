@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +16,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -100,15 +105,11 @@ fun CarScreen(vm: LauncherViewModel, onExportTrips: () -> Unit) {
             .fillMaxSize()
             .background(Palette.Bg0.copy(alpha = 0.98f))
             .blockTouches()
-            .padding(horizontal = 24.dp, vertical = 14.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.screen = Screen.HOME }) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Späť")
-            }
-            Spacer(Modifier.width(8.dp))
-            Text("Auto", fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.width(28.dp))
+        ScreenHeader("Auto", onBack = { vm.screen = Screen.HOME }) {
+            Spacer(Modifier.width(20.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
             listOf(
                 Triple(0, Icons.Rounded.LocalGasStation, "Tankovanie"),
                 Triple(1, Icons.Rounded.NotificationsActive, "Pripomienky"),
@@ -118,20 +119,21 @@ fun CarScreen(vm: LauncherViewModel, onExportTrips: () -> Unit) {
                 val sel = vm.carTab == i
                 Row(
                     Modifier
-                        .padding(end = 10.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .padding(end = 8.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .background(if (sel) accent else Color.White.copy(alpha = 0.06f))
                         .clickable { vm.carTab = i }
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(icon, null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(label, fontSize = 16.sp)
+                    Icon(icon, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(label, fontSize = 14.sp, maxLines = 1)
                 }
             }
+            }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(6.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (vm.carTab) {
                 0 -> FuelTab(vm)
@@ -155,32 +157,36 @@ private fun FuelTab(vm: LauncherViewModel) {
     val stats = CarDataRepository.fuelStats(list, System.currentTimeMillis())
     val df = remember { SimpleDateFormat("d.M.yyyy", SKL) }
 
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(Modifier.width(300.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.width(230.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
             BigStat("Priemerná spotreba", stats.avgL100?.let { "${num(it, 1)} l/100 km" } ?: "–", highlight = true)
             BigStat("Posledná nádrž", stats.lastL100?.let { "${num(it, 1)} l/100 km" } ?: "–")
             BigStat("Cena za 1 km", stats.costPerKm?.let { "${num(it, 3)} €" } ?: "–")
             BigStat("Tento mesiac", "${num(stats.monthCost, 2)} €")
             BigStat("Od tankovania", "${num(trip.refuelM / 1000.0, 1)} km")
-            Spacer(Modifier.height(4.dp))
-            PrimaryButton(Icons.Rounded.Add, "Pridať tankovanie") { showAdd = true }
         }
         Column(Modifier.weight(1f).fillMaxHeight()) {
-            SectionLabel("Tankovania · spolu ${num(stats.totalLiters, 0)} l · ${num(stats.totalCost, 0)} €", Palette.TextSecondary)
-            Spacer(Modifier.height(8.dp))
+            // tlačidlo hore – na nízkom displeji by pod štatistikami nebolo vidieť
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    SectionLabel("Tankovania · spolu ${num(stats.totalLiters, 0)} l · ${num(stats.totalCost, 0)} €", Palette.TextSecondary)
+                }
+                PrimaryButton(Icons.Rounded.Add, "Pridať tankovanie") { showAdd = true }
+            }
+            Spacer(Modifier.height(6.dp))
             if (list.isEmpty()) {
                 EmptyHint("Zatiaľ žiadne tankovanie. Po natankovaní plnej nádrže ťukni na „Pridať tankovanie“ – " +
                     "kilometre sa doplnia samé z počítadla od posledného tankovania.")
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(list, key = { it.id }) { e ->
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
+                                .clip(RoundedCornerShape(14.dp))
                                 .background(Panel)
                                 .combinedClickable(onClick = {}, onLongClick = { toDelete = e })
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(Modifier.weight(1f)) {
@@ -284,12 +290,12 @@ private fun RemindersTab(vm: LauncherViewModel) {
             )
             PrimaryButton(Icons.Rounded.Add, "Pridať pripomienku") { adding = true }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(6.dp))
         if (sorted.isEmpty()) {
             EmptyHint("Pridaj si STK, emisnú kontrolu, PZP, diaľničnú známku alebo výmenu oleja. " +
                 "Keď sa termín blíži, upozornenie sa zobrazí na domovskej obrazovke.")
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(sorted, key = { it.id }) { r ->
                     val st = CarDataRepository.status(r, now, totalKm)
                     Row(
@@ -298,13 +304,13 @@ private fun RemindersTab(vm: LauncherViewModel) {
                             .clip(RoundedCornerShape(16.dp))
                             .background(Panel)
                             .clickable { edit = r }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(12.dp).clip(CircleShape).background(severityColor(st.severity)))
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(r.name, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                            Text(r.name, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                             Text(
                                 (if (r.kind == ReminderKind.DATE) "do ${df.format(Date(r.dueDateMs))}" else "pri ${num(r.dueKm, 0)} km") +
                                     when {
@@ -397,7 +403,10 @@ private fun ReminderDialog(initial: Reminder?, totalKm: Double, onDismiss: () ->
         Unit
     }) {
         if (initial == null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 10.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(bottom = 6.dp).horizontalScroll(rememberScrollState()),
+            ) {
                 REMINDER_PRESETS.forEach { p ->
                     Box(
                         Modifier
@@ -464,22 +473,22 @@ private fun TripsTab(vm: LauncherViewModel, onExportTrips: () -> Unit) {
             }
             PrimaryButton(Icons.Rounded.FileDownload, "Exportovať (CSV)", onClick = onExportTrips)
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(6.dp))
         if (trips.isEmpty()) {
             EmptyHint("Jazda sa uloží, keď skončí – po 2 hodinách státia alebo tlačidlom „Nová jazda“ " +
                 "v palubnom počítači. Krátke presuny pod 300 m sa neukladajú.")
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(trips, key = { it.startMs }) { t ->
                     Row(
                         Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
                             .background(Panel)
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(Modifier.width(160.dp)) {
+                        Column(Modifier.width(120.dp)) {
                             Text(df.format(Date(t.startMs)).replaceFirstChar { it.uppercase() }, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                             Text("${tf.format(Date(t.startMs))} – ${tf.format(Date(t.endMs))}", fontSize = 14.sp, color = Palette.TextSecondary)
                         }
@@ -581,9 +590,9 @@ private fun StatsTab(vm: LauncherViewModel) {
     val year = thisMonth.year
     val yearStats = months.filter { it.year == year }
 
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         // súhrn
-        Column(Modifier.width(260.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
+        Column(Modifier.width(230.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
             BigStat("Tento mesiac", "${num(thisMonth.km, 0)} km", highlight = true)
             BigStat("Minulý mesiac", "${num(lastMonth.km, 0)} km")
             BigStat("Rok $year", "${num(yearStats.sumOf { it.km }, 0)} km · ${yearStats.sumOf { it.trips }} jázd")
@@ -595,41 +604,48 @@ private fun StatsTab(vm: LauncherViewModel) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     if (showCost) "Palivo za posledných 12 mesiacov (€)" else "Najazdené za posledných 12 mesiacov (km)",
-                    fontSize = 16.sp, color = Palette.TextSecondary, modifier = Modifier.weight(1f),
+                    fontSize = 14.sp, color = Palette.TextSecondary, modifier = Modifier.weight(1f), maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Toggle("Kilometre", !showCost) { showCost = false }
                 Spacer(Modifier.width(8.dp))
                 Toggle("Palivo €", showCost) { showCost = true }
             }
-            Spacer(Modifier.height(10.dp))
-            MonthBars(
-                values = months.map { if (showCost) it.cost else it.km },
-                labels = months.map { MONTHS[it.month] },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(190.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Panel)
-                    .padding(14.dp),
-            )
-            Spacer(Modifier.height(12.dp))
-            val rows = months.asReversed().filter { it.km > 0 || it.liters > 0 }
-            if (rows.isEmpty()) {
-                EmptyHint("Zatiaľ žiadne údaje. Kilometre sa počítajú z jázd (História jázd) a palivo z tankovaní.")
-            } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Spacer(Modifier.height(6.dp))
+            // graf vyplní výšku pásu, tabuľka po mesiacoch je pod ním (posunúť prstom)
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val chartH = maxHeight.coerceIn(120.dp, 220.dp)
+                val rows = months.asReversed().filter { it.km > 0 || it.liters > 0 }
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    item(key = "chart") {
+                        MonthBars(
+                            values = months.map { if (showCost) it.cost else it.km },
+                            labels = months.map { MONTHS[it.month] },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(chartH)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Panel)
+                                .padding(10.dp),
+                        )
+                    }
+                    if (rows.isEmpty()) {
+                        item(key = "empty") {
+                            EmptyHint("Zatiaľ žiadne údaje. Kilometre sa počítajú z jázd (História jázd) a palivo z tankovaní.")
+                        }
+                    }
                     items(rows, key = { it.year * 12 + it.month }) { m ->
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
+                                .clip(RoundedCornerShape(14.dp))
                                 .background(Panel)
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 "${MONTHS_LONG[m.month]} ${m.year}",
-                                fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.width(150.dp),
+                                fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.width(130.dp),
                             )
                             TripValue("${num(m.km, 0)} km", "najazdené", Modifier.weight(1f), highlight = true)
                             TripValue("${m.trips}", "jázd", Modifier.weight(0.7f))
@@ -678,14 +694,14 @@ private fun BigStat(label: String, value: String, highlight: Boolean = false) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(bottom = 10.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .padding(bottom = 6.dp)
+            .clip(RoundedCornerShape(14.dp))
             .background(Panel)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
-        Text(label, fontSize = 12.sp, color = Palette.TextMuted)
+        Text(label, fontSize = 11.sp, color = Palette.TextMuted)
         Text(
-            value, fontSize = if (highlight) 26.sp else 21.sp, fontWeight = FontWeight.SemiBold,
+            value, fontSize = if (highlight) 20.sp else 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
             color = if (highlight) MaterialTheme.colorScheme.primary else Color.White,
         )
     }
@@ -695,22 +711,22 @@ private fun BigStat(label: String, value: String, highlight: Boolean = false) {
 private fun PrimaryButton(icon: ImageVector, text: String, onClick: () -> Unit) {
     Row(
         Modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.primary)
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 
 @Composable
 private fun SmallButton(icon: ImageVector, desc: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.07f)).clickable(onClick = onClick),
+        Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.07f)).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, desc, modifier = Modifier.size(22.dp))
@@ -725,16 +741,16 @@ private fun Toggle(text: String, selected: Boolean, onClick: () -> Unit) {
             .clip(RoundedCornerShape(12.dp))
             .then(if (selected) Modifier.background(accent) else Modifier.border(1.dp, Palette.CardBorder, RoundedCornerShape(12.dp)))
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-    ) { Text(text, fontSize = 15.sp) }
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+    ) { Text(text, fontSize = 14.sp, maxLines = 1) }
 }
 
 @Composable
 private fun EmptyHint(text: String) {
     Box(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel).padding(24.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).padding(14.dp),
     ) {
-        Text(text, fontSize = 15.sp, color = Palette.TextSecondary, lineHeight = 21.sp)
+        Text(text, fontSize = 14.sp, color = Palette.TextSecondary, lineHeight = 19.sp)
     }
 }
 
@@ -764,6 +780,7 @@ private fun TextFieldStyled(label: String, value: String, onChange: (String) -> 
     )
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun FormDialog(
     title: String,
@@ -771,23 +788,38 @@ private fun FormDialog(
     onConfirm: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            Modifier
-                .fillMaxWidth(0.8f)
-                .clip(RoundedCornerShape(24.dp))
-                .background(Palette.Dialog)
-                .padding(22.dp),
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        // 1 DIN: klávesnica zaberie väčšinu výšky -> dialóg sa zmenší nad ňu, nadpis sa skryje
+        // a vyplňované pole sa posunie do viditeľnej časti
+        val ime = WindowInsets.isImeVisible
+        Box(
+            Modifier.fillMaxSize().imePadding(),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(14.dp))
-            content()
-            Spacer(Modifier.height(14.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text("Zrušiť", color = Palette.TextSecondary, fontSize = 16.sp) }
-                Spacer(Modifier.width(8.dp))
-                TextButton(onClick = onConfirm) {
-                    Text("Uložiť", color = MaterialTheme.colorScheme.primary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Column(
+                Modifier
+                    .fillMaxWidth(0.9f)
+                    .then(if (ime) Modifier.fillMaxHeight() else Modifier.fillMaxHeight(0.94f))
+                    .clip(RoundedCornerShape(if (ime) 0.dp else 20.dp))
+                    .background(Palette.Dialog)
+                    .padding(horizontal = 16.dp, vertical = if (ime) 2.dp else 8.dp),
+            ) {
+                if (!ime) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
+                        TextButton(onClick = onDismiss) { Text("Zrušiť", color = Palette.TextSecondary, fontSize = 15.sp) }
+                        Spacer(Modifier.width(4.dp))
+                        TextButton(onClick = onConfirm) {
+                            Text("Uložiť", color = MaterialTheme.colorScheme.primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    if (ime) Spacer(Modifier.height(6.dp)) // miesto pre popis poľa
+                    content()
                 }
             }
         }
@@ -798,10 +830,10 @@ private fun FormDialog(
 private fun ConfirmDialog(text: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            Modifier.clip(RoundedCornerShape(24.dp)).background(Palette.Dialog).padding(22.dp),
+            Modifier.clip(RoundedCornerShape(20.dp)).background(Palette.Dialog).padding(horizontal = 18.dp, vertical = 10.dp),
         ) {
-            Text(text, fontSize = 18.sp)
-            Spacer(Modifier.height(16.dp))
+            Text(text, fontSize = 17.sp)
+            Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onDismiss) { Text("Nie", color = Palette.TextSecondary, fontSize = 16.sp) }
                 Spacer(Modifier.width(8.dp))

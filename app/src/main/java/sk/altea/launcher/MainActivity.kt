@@ -28,6 +28,7 @@ import kotlin.math.roundToInt
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 import sk.altea.launcher.ui.LauncherRoot
 import sk.altea.launcher.ui.theme.AlteaTheme
+import sk.altea.launcher.ui.theme.StripDensity
 
 class MainActivity : ComponentActivity() {
 
@@ -159,6 +160,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             AlteaTheme(accent = vm.accentColor) {
+                StripDensity(vm.uiScale) {
                 LauncherRoot(
                     vm = vm,
                     onRequestLocation = ::requestLocation,
@@ -168,6 +170,7 @@ class MainActivity : ComponentActivity() {
                     onPickBackupDir = ::pickBackupDir,
                     onRestoreBackup = ::pickRestore,
                 )
+                }
             }
         }
     }
