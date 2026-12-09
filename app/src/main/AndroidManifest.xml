@@ -41,7 +41,7 @@
         android:icon="@drawable/ic_launcher"
         android:supportsRtl="true"
         android:largeHeap="true"
-        android:theme="@style/Theme.AlteaLauncher">
+        android:theme="@style/Theme.Horizon">
 
         <activity
             android:name=".MainActivity"

@@ -1,4 +1,4 @@
-package sk.altea.launcher.ui
+package sk.horizon.launcher.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -38,10 +38,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import sk.altea.launcher.LauncherViewModel
-import sk.altea.launcher.Screen
-import sk.altea.launcher.data.AppInfo
-import sk.altea.launcher.ui.theme.Palette
+import sk.horizon.launcher.LauncherViewModel
+import sk.horizon.launcher.Screen
+import sk.horizon.launcher.data.AppInfo
+import sk.horizon.launcher.ui.theme.Palette
 
 /** Zásuvka so všetkými aplikáciami. Dlhé podržanie = detail aplikácie. */
 @Composable

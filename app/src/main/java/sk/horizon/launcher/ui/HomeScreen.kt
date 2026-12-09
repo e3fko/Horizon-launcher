@@ -1,4 +1,4 @@
-package sk.altea.launcher.ui
+package sk.horizon.launcher.ui
 
 import android.os.SystemClock
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -71,18 +71,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import sk.altea.launcher.LauncherViewModel
-import sk.altea.launcher.MapOwner
-import sk.altea.launcher.Screen
-import sk.altea.launcher.location.GpsState
-import sk.altea.launcher.location.SpeedRepository
-import sk.altea.launcher.data.CarDataRepository
-import sk.altea.launcher.data.Severity
-import sk.altea.launcher.data.ReminderStatus
-import sk.altea.launcher.data.ReminderKind
-import sk.altea.launcher.data.Reminder
-import sk.altea.launcher.media.NavInfo
-import sk.altea.launcher.ui.theme.Palette
+import sk.horizon.launcher.LauncherViewModel
+import sk.horizon.launcher.MapOwner
+import sk.horizon.launcher.Screen
+import sk.horizon.launcher.location.GpsState
+import sk.horizon.launcher.location.SpeedRepository
+import sk.horizon.launcher.data.CarDataRepository
+import sk.horizon.launcher.data.Severity
+import sk.horizon.launcher.data.ReminderStatus
+import sk.horizon.launcher.data.ReminderKind
+import sk.horizon.launcher.data.Reminder
+import sk.horizon.launcher.media.NavInfo
+import sk.horizon.launcher.ui.theme.Palette
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.roundToInt

@@ -1,4 +1,4 @@
-package sk.altea.launcher.ui.theme
+package sk.horizon.launcher.ui.theme
 
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,7 +34,7 @@ object Palette {
 }
 
 @Composable
-fun AlteaTheme(accent: Color, content: @Composable () -> Unit) {
+fun HorizonTheme(accent: Color, content: @Composable () -> Unit) {
     val scheme = darkColorScheme(
         primary = accent,
         onPrimary = Color.White,

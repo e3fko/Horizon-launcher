@@ -1,4 +1,4 @@
-package sk.altea.launcher.media
+package sk.horizon.launcher.media
 
 import android.content.ComponentName
 import android.content.Context

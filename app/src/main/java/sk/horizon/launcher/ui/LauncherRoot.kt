@@ -1,4 +1,4 @@
-package sk.altea.launcher.ui
+package sk.horizon.launcher.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -45,11 +45,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import sk.altea.launcher.AA_SLOT
-import sk.altea.launcher.LauncherViewModel
-import sk.altea.launcher.MapOwner
-import sk.altea.launcher.Screen
-import sk.altea.launcher.ui.theme.Palette
+import sk.horizon.launcher.AA_SLOT
+import sk.horizon.launcher.LauncherViewModel
+import sk.horizon.launcher.MapOwner
+import sk.horizon.launcher.Screen
+import sk.horizon.launcher.ui.theme.Palette
 
 /** Pauza medzi zničením jednej mapy a vytvorením druhej (vlákna Mapsforge sa zastavujú až ~400 ms). */
 private const val MAP_HANDOFF_MS = 500L

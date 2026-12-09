@@ -1,4 +1,4 @@
-package sk.altea.launcher.data
+package sk.horizon.launcher.data
 
 import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow

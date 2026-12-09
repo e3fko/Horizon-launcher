@@ -1,4 +1,4 @@
-package sk.altea.launcher.ui
+package sk.horizon.launcher.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -63,12 +63,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import sk.altea.launcher.AA_SLOT
-import sk.altea.launcher.LauncherViewModel
-import sk.altea.launcher.Screen
-import sk.altea.launcher.data.BackupManager
-import sk.altea.launcher.ui.theme.Accents
-import sk.altea.launcher.ui.theme.Palette
+import sk.horizon.launcher.AA_SLOT
+import sk.horizon.launcher.LauncherViewModel
+import sk.horizon.launcher.Screen
+import sk.horizon.launcher.data.BackupManager
+import sk.horizon.launcher.ui.theme.Accents
+import sk.horizon.launcher.ui.theme.Palette
 
 @Composable
 fun SettingsScreen(
@@ -282,7 +282,7 @@ fun SettingsScreen(
                         Icons.Rounded.LocationOn, "Poloha (rýchlomer)",
                         if (vm.locationGranted) "Povolené ✓" else "Nepovolené – klepni pre povolenie",
                     ) { if (vm.locationGranted) vm.openLocationSettings() else onRequestLocation() }
-                    ActionRow(Icons.Rounded.Home, "Predvolený launcher", "Nastav Altea Launcher ako domovskú obrazovku") {
+                    ActionRow(Icons.Rounded.Home, "Predvolený launcher", "Nastav Horizon Launcher ako domovskú obrazovku") {
                         vm.openHomeSettings()
                     }
                     ActionRow(Icons.Rounded.Settings, "Systémové nastavenia", "Nastavenia Androidu v rádiu") {
@@ -329,7 +329,7 @@ fun SettingsScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "adb shell cmd notification allow_listener ${vm.packageName}/sk.altea.launcher.media.MediaListenerService",
+                        "adb shell cmd notification allow_listener ${vm.packageName}/sk.horizon.launcher.media.MediaListenerService",
                         fontSize = 12.sp, fontFamily = FontFamily.Monospace, color = Color.White,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -338,7 +338,7 @@ fun SettingsScreen(
                             .padding(10.dp),
                     )
                     Spacer(Modifier.height(12.dp))
-                    Text("Altea Launcher 1 DIN ${vm.versionName}", fontSize = 12.sp, color = Palette.TextMuted)
+                    Text("Horizon Launcher ${vm.versionName}", fontSize = 12.sp, color = Palette.TextMuted)
                 }
             }
         }
@@ -358,7 +358,7 @@ private fun BackupSection(vm: LauncherViewModel, onPickBackupDir: () -> Unit, on
     ActionRow(
         Icons.Rounded.Usb,
         if (vm.backupTarget == null) "Vybrať USB kľúč" else "USB kľúč: ${vm.backupTarget}",
-        if (vm.backupTarget == null) "Otvor USB kľúč, vytvor priečinok AlteaZaloha, otvor ho a ťukni „Použiť tento priečinok“"
+        if (vm.backupTarget == null) "Otvor USB kľúč, vytvor priečinok ${BackupManager.DIR_NAME}, otvor ho a ťukni „Použiť tento priečinok“"
         else "Ťukni pre výber iného kľúča / priečinka",
     ) { onPickBackupDir() }
     if (vm.backupTarget != null) {
@@ -386,7 +386,7 @@ private fun BackupSection(vm: LauncherViewModel, onPickBackupDir: () -> Unit, on
     ActionRow(
         Icons.Rounded.SettingsBackupRestore,
         "Obnoviť zo zálohy",
-        "Vyber súbor altea_….zip z priečinka ${BackupManager.DIR_NAME} – prepíše súčasné dáta",
+        "Vyber súbor ${BackupManager.PREFIX}….zip z priečinka ${BackupManager.DIR_NAME} – prepíše súčasné dáta",
     ) { onRestoreBackup() }
 }
 

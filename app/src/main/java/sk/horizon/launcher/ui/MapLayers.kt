@@ -1,4 +1,4 @@
-package sk.altea.launcher.ui
+package sk.horizon.launcher.ui
 
 import org.mapsforge.map.rendertheme.XmlRenderTheme
 import org.mapsforge.map.rendertheme.XmlRenderThemeMenuCallback
@@ -12,7 +12,7 @@ data class MapLayer(val id: String, val label: String, val hint: String, val def
 
 /**
  * Čo sa dá na mape zapnúť/vypnúť (Nastavenia → Offline mapa → Čo zobrazovať na mape).
- * Id sú kategórie (`cat="…"`) témy MOTORIDER; `x_…` sú naše vlastné, doplnené v [AlteaMapTheme].
+ * Id sú kategórie (`cat="…"`) témy MOTORIDER; `x_…` sú naše vlastné, doplnené v [HorizonMapTheme].
  * Cesty, obce, mestá a názvy ulíc sa zobrazujú vždy.
  */
 val MAP_LAYERS = listOf(
@@ -46,7 +46,7 @@ val DEFAULT_MAP_LAYERS: Set<String> = MAP_LAYERS.filter { it.default }.map { it.
  * Niektoré popisy v pôvodnej téme kategóriu nemajú (miestne názvy, názvy lesov a vôd) –
  * pri načítaní im ju doplníme, aby sa dali vypnúť.
  */
-class AlteaMapTheme(private val enabled: Set<String>) : XmlRenderTheme {
+class HorizonMapTheme(private val enabled: Set<String>) : XmlRenderTheme {
     private val base = MapsforgeThemes.MOTORIDER
     private var callback: XmlRenderThemeMenuCallback? =
         XmlRenderThemeMenuCallback { enabled.toSet() }
@@ -60,7 +60,7 @@ class AlteaMapTheme(private val enabled: Set<String>) : XmlRenderTheme {
     override fun getRenderThemeAsStream(): InputStream = ByteArrayInputStream(patchedXml.toByteArray(Charsets.UTF_8))
 
     // téma sa líši iba výberom kategórií → equals/hashCode podľa neho (Mapsforge ich používa v kľúčoch dlaždíc)
-    override fun equals(other: Any?) = other is AlteaMapTheme && other.enabled == enabled
+    override fun equals(other: Any?) = other is HorizonMapTheme && other.enabled == enabled
     override fun hashCode() = enabled.hashCode()
 
     companion object {

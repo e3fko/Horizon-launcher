@@ -1,4 +1,4 @@
-package sk.altea.launcher
+package sk.horizon.launcher
 
 import android.Manifest
 import android.bluetooth.BluetoothClass
@@ -26,9 +26,9 @@ import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
-import sk.altea.launcher.ui.LauncherRoot
-import sk.altea.launcher.ui.theme.AlteaTheme
-import sk.altea.launcher.ui.theme.StripDensity
+import sk.horizon.launcher.ui.LauncherRoot
+import sk.horizon.launcher.ui.theme.HorizonTheme
+import sk.horizon.launcher.ui.theme.StripDensity
 
 class MainActivity : ComponentActivity() {
 
@@ -159,7 +159,7 @@ class MainActivity : ComponentActivity() {
                     delay(60_000)
                 }
             }
-            AlteaTheme(accent = vm.accentColor) {
+            HorizonTheme(accent = vm.accentColor) {
                 StripDensity(vm.uiScale) {
                 LauncherRoot(
                     vm = vm,

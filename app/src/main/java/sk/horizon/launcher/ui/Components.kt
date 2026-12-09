@@ -1,4 +1,4 @@
-package sk.altea.launcher.ui
+package sk.horizon.launcher.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -44,8 +44,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import sk.altea.launcher.data.AppInfo
-import sk.altea.launcher.ui.theme.Palette
+import sk.horizon.launcher.data.AppInfo
+import sk.horizon.launcher.ui.theme.Palette
 
 /** "Sklenená" karta – základný stavebný blok dizajnu. */
 @Composable

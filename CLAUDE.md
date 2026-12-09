@@ -1,15 +1,15 @@
-# Altea Launcher 1 DIN – kontext pre Claude Code
+# Horizon Launcher – kontext pre Claude Code
 
-Android launcher (domovská obrazovka) pre čínske Android rádio v aute **Seat Altea** – **verzia pre 1 DIN
-rádio s pevným pásovým displejom** (napr. 1280×320). Vznikla kópiou 2 DIN verzie v2.12
-(`../Altealauncher`, github.com/e3fko/altealauncher) – tá sa ďalej vyvíja samostatne, opravy treba prenášať ručne.
+Android launcher (domovská obrazovka) pre čínske Android rádio v aute **Seat Altea** – **1 DIN rádio s pevným
+pásovým displejom** (napr. 1280×320). Repozitár github.com/e3fko/horizon-launcher. Vznikol kópiou Altea Launchera
+v2.12 (2 DIN, `../Altealauncher`, github.com/e3fko/altealauncher) – ten sa ďalej vyvíja samostatne, opravy treba
+prenášať ručne. Logo: `res/drawable/ic_launcher.xml` (slnko nad obzorom, meď #E0703A), kópia `docs/logo.svg`.
 Majiteľ komunikuje po **slovensky** – odpovedaj po slovensky, UI texty sú po slovensky.
 Chce kompletné, funkčné riešenia (nie útržky) a vždy otestované pred odovzdaním.
 
 ## Technológie
 - Kotlin 2.0.21, Jetpack Compose (BOM 2024.10.01), Material 3, AGP 8.7.3, Gradle 8.9, JDK 17
-- minSdk 24, targetSdk 35, namespace `sk.altea.launcher`, **applicationId `sk.altea.launcher.din1`**
-  (dá sa mať nainštalované popri 2 DIN verzii; `run-as`/`adb` príkazy používajú `sk.altea.launcher.din1`)
+- minSdk 24, targetSdk 35, balík `sk.horizon.launcher` (dá sa mať nainštalovaný popri Altea Launcheri `sk.altea.launcher`)
 - Offline mapy: **Mapsforge 0.25.0** (`mapsforge-map-android`, `mapsforge-themes`, `androidsvg 1.4`)
 - Žiadne Google Play Services, rádio **nemá SIM ani internet** – všetko musí fungovať offline.
 - Cieľové rozlíšenie: pásový displej 1280×320 / 1024×300 (pomer ~4:1). Rozloženie je navrhnuté pre výšku
@@ -20,7 +20,7 @@ Chce kompletné, funkčné riešenia (nie útržky) a vždy otestované pred odo
 - `./gradlew :app:assembleDebug` (ak chýba wrapper: `gradle wrapper --gradle-version 8.9`)
 - CI: `.github/workflows/build.yml` → `:app:assembleRelease`, APK ako artefakt (release je podpísaný debug kľúčom)
 
-## Štruktúra (`app/src/main/java/sk/altea/launcher/`)
+## Štruktúra (`app/src/main/java/sk/horizon/launcher/`)
 - `MainActivity.kt` – HOME aktivita, povolenia, výber .map súboru (SAF), CSV export, USB/BT prijímače (Android Auto)
 - `LauncherViewModel.kt` – celý stav launchera (obrazovky `Screen`: HOME, APPS, SETTINGS, TRIP, SLEEP, CAR)
 - `CrashLog.kt` – zachytí pád do `files/crash.txt`, pri ďalšom štarte sa zobrazí dialóg s kopírovaním
@@ -51,7 +51,7 @@ Chce kompletné, funkčné riešenia (nie útržky) a vždy otestované pred odo
   2. `MapOwner` (VM) + `LaunchedEffect` v `LauncherRoot`: stará mapa sa zničí, 500 ms pauza (NONE), až potom
      vznikne nová – nikdy nebežia dve mapy naraz (ani počas fade-outu spánku).
   Tile cache je iba `InMemoryTileCache` (žiadna disková úroveň).
-- **Detaily na mape (v2.9):** `ui/MapLayers.kt` – `MAP_LAYERS` (kategórie `cat="…"` témy MOTORIDER) a `AlteaMapTheme`
+- **Detaily na mape (v2.9):** `ui/MapLayers.kt` – `MAP_LAYERS` (kategórie `cat="…"` témy MOTORIDER) a `HorizonMapTheme`
   (MOTORIDER + `XmlRenderThemeMenuCallback` vracia zapnuté kategórie). Popisy bez kategórie (miestne názvy,
   názvy lesov/vôd) dostanú pri načítaní vlastnú `x_…` kategóriu náhradou reťazcov v XML (téma je pevne 0.25.0;
   pri aktualizácii Mapsforge skontrolovať, že sa náhrady stále nájdu). UI je podstránka Nastavení (`MapLayersPage` v SettingsScreen). Výber v Prefs `mapLayers`, zmena sa
@@ -68,14 +68,14 @@ Chce kompletné, funkčné riešenia (nie útržky) a vždy otestované pred odo
 
 - **Hudba po naštartovaní (v2.11):** prvý `onStart` do 5 min od bootu alebo rozsvietenie displeja po ≥ 60 s tme
   (ACC) -> po 5 s `media.resume(lastMediaPkg)` (MEDIA_BUTTON priamo prehrávaču), potom `systemPlayKey()`
-  (AudioManager.dispatchMediaKeyEvent). Log tag `AlteaMusic`. Posledný prehrávač v Prefs `lastMediaPkg`.
-- **Záloha na USB (v2.12):** `data/Backup.kt` (`BackupManager`, nastavenia v samostatných prefs `altea_backup` –
+  (AudioManager.dispatchMediaKeyEvent). Log tag `HorizonMusic`. Posledný prehrávač v Prefs `lastMediaPkg`.
+- **Záloha na USB (v2.12):** `data/Backup.kt` (`BackupManager`, nastavenia v samostatných prefs `horizon_backup` –
   obnova ich neprepíše). Priečinok na kľúči sa vyberá cez SAF `OpenDocumentTree` (trvalé povolenie); Android 11+
-  nedovolí vybrať koreň kľúča → používateľ vytvorí/vyberie priečinok `AlteaZaloha` (ak sa vybraný priečinok tak volá,
-  zálohy idú priamo doň, inak do podpriečinka). Raz denne `altea_RRRR-MM-DD.zip` (cardata.json, prefs.json z
-  `altea_launcher` + `altea_trip`, kniha_jazd.csv), zapisuje sa cez `.tmp` + premenovanie, ponechá 5 najnovších.
-  Spúšťa sa 20 s po štarte + každých 10 min, pri `onStart` a pri `MEDIA_MOUNTED`. Obnova zo ZIP → reštart procesu.
-  Log tag `AlteaBackup`. Emulátor: USB kľúč simuluje `adb shell sm set-virtual-disk true` + `sm partition disk:X public`;
+  nedovolí vybrať koreň kľúča → používateľ vytvorí/vyberie priečinok `HorizonZaloha` (ak sa vybraný priečinok tak volá,
+  zálohy idú priamo doň, inak do podpriečinka). Raz denne `horizon_RRRR-MM-DD.zip` (cardata.json, prefs.json z
+  `horizon_launcher` + `horizon_trip`, kniha_jazd.csv), zapisuje sa cez `.tmp` + premenovanie, ponechá 5 najnovších.
+  Spúšťa sa 20 s po štarte + každých 10 min, pri `onStart` a pri `MEDIA_MOUNTED`. Obnova zo ZIP → reštart procesu. Obnova prijme aj zálohu Altea Launchera (info.json `app`, prefs pod `altea_…`).
+  Log tag `HorizonBackup`. Emulátor: USB kľúč simuluje `adb shell sm set-virtual-disk true` + `sm partition disk:X public`;
   prehliadač dokumentov v emulátore ignoruje ťuknutia na položky → ovládať klávesmi (TAB/šípky/ENTER).
 - **Strata GPS:** `SpeedRepository` po 5,5 s bez polohy nastaví `fixLost` + rýchlosť 0 (každá obrazovka sa prekreslí).
 - Emulátor: GNSS HAL opakuje posledný `geo fix` každú sekundu – stratu signálu simuluj
@@ -95,7 +95,7 @@ Chce kompletné, funkčné riešenia (nie útržky) a vždy otestované pred odo
   **1 DIN pás simuluj:** `adb shell wm size 1280x320` + `adb shell wm density 160` (alebo 240 = test zmenšenia hustoty);
   späť `wm size reset` / `wm density reset`. Prvé `wm size` po štarte emulátora niekedy neprejde – zopakovať.
 - Mapu do aplikácie bez importu: `adb push slovakia.map /data/local/tmp/` +
-  `adb shell run-as sk.altea.launcher.din1 sh -c 'mkdir -p files/maps && cp /data/local/tmp/slovakia.map files/maps/current.map'`.
-  Z 2 DIN verzie v tom istom emulátore: `adb shell "run-as sk.altea.launcher cat files/maps/current.map | run-as sk.altea.launcher.din1 sh -c 'mkdir -p files/maps && cat > files/maps/current.map'"`.
+  `adb shell run-as sk.horizon.launcher sh -c 'mkdir -p files/maps && cp /data/local/tmp/slovakia.map files/maps/current.map'`.
+  Z 2 DIN verzie v tom istom emulátore: `adb shell "run-as sk.altea.launcher cat files/maps/current.map | run-as sk.horizon.launcher sh -c 'mkdir -p files/maps && cat > files/maps/current.map'"`.
 - Poloha / jazda: `adb emu geo fix <lon> <lat>` alebo GPX trasa v Extended controls emulátora.
 - Screenshot: `adb exec-out screencap -p > screen.png`, pády: `adb logcat -b crash`.

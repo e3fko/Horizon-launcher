@@ -1,4 +1,4 @@
-package sk.altea.launcher
+package sk.horizon.launcher
 
 import android.app.Application
 import android.content.Intent
@@ -23,19 +23,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import org.mapsforge.map.reader.MapFile
-import sk.altea.launcher.data.AppInfo
-import sk.altea.launcher.data.BackupManager
-import sk.altea.launcher.data.CarDataRepository
-import sk.altea.launcher.data.FuelEntry
-import sk.altea.launcher.data.Reminder
-import sk.altea.launcher.data.SunCalc
-import sk.altea.launcher.data.TripRecord
-import sk.altea.launcher.data.AppRepository
-import sk.altea.launcher.data.Prefs
-import sk.altea.launcher.location.SpeedRepository
-import sk.altea.launcher.media.MediaRepository
-import sk.altea.launcher.ui.DEFAULT_MAP_LAYERS
-import sk.altea.launcher.ui.theme.Accents
+import sk.horizon.launcher.data.AppInfo
+import sk.horizon.launcher.data.BackupManager
+import sk.horizon.launcher.data.CarDataRepository
+import sk.horizon.launcher.data.FuelEntry
+import sk.horizon.launcher.data.Reminder
+import sk.horizon.launcher.data.SunCalc
+import sk.horizon.launcher.data.TripRecord
+import sk.horizon.launcher.data.AppRepository
+import sk.horizon.launcher.data.Prefs
+import sk.horizon.launcher.location.SpeedRepository
+import sk.horizon.launcher.media.MediaRepository
+import sk.horizon.launcher.ui.DEFAULT_MAP_LAYERS
+import sk.horizon.launcher.ui.theme.Accents
 import java.io.File
 
 enum class Screen { HOME, APPS, SETTINGS, TRIP, SLEEP, CAR }
@@ -352,7 +352,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     fun copyCrash() {
         val text = lastCrash ?: return
         val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-        cm.setPrimaryClip(android.content.ClipData.newPlainText("Altea Launcher chyba", text))
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("Horizon Launcher chyba", text))
         toast("Skopírované – vlož to do chatu")
     }
 
@@ -481,7 +481,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- detaily na mape ----------
 
-    /** Zapnuté vrstvy detailov hlavnej mapy (id z [sk.altea.launcher.ui.MAP_LAYERS]). */
+    /** Zapnuté vrstvy detailov hlavnej mapy (id z [sk.horizon.launcher.ui.MAP_LAYERS]). */
     var mapLayers by mutableStateOf(prefs.mapLayers ?: DEFAULT_MAP_LAYERS)
         private set
 
@@ -872,8 +872,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     fun toast(msg: String) = Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
 
     companion object {
-        const val MUSIC_TAG = "AlteaMusic"
-        const val BACKUP_TAG = "AlteaBackup"
+        const val MUSIC_TAG = "HorizonMusic"
+        const val BACKUP_TAG = "HorizonBackup"
         const val MIN_ZOOM = 10
         const val MAX_ZOOM = 19
     }

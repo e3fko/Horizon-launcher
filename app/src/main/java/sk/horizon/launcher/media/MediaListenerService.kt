@@ -1,4 +1,4 @@
-package sk.altea.launcher.media
+package sk.horizon.launcher.media
 
 import android.app.Notification
 import android.service.notification.NotificationListenerService

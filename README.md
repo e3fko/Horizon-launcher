@@ -1,15 +1,17 @@
-# Altea Launcher 1 DIN
+<img src="docs/logo.svg" width="96" alt="Horizon Launcher logo">
 
-Verzia launchera pre **1 DIN čínske Android rádio s pevným pásovým displejom** (napr. 1280×320, 1024×300).
+# Horizon Launcher
+
+Launcher pre **1 DIN čínske Android rádio s pevným pásovým displejom** (napr. 1280×320, 1024×300).
 Celé rozhranie je v jednom rade: dlaždice | mapa | hudba | hodiny + palubný počítač.
-Pôvodná verzia pre 2 DIN / 9" rádiá (1024×600, 1280×720) je v repozitári
+Vychádza z Altea Launchera pre 2 DIN / 9" rádiá (1024×600, 1280×720) –
 [e3fko/altealauncher](https://github.com/e3fko/altealauncher).
 
-- Balík `sk.altea.launcher.din1` – dá sa nainštalovať popri 2 DIN verzii.
+- Balík `sk.horizon.launcher` – dá sa nainštalovať popri Altea Launcheri.
 - Rozhranie sa samo prispôsobí výške displeja (pri malej výške zmenší hustotu, aby sa všetko zmestilo).
   Ak je na konkrétnom rádiu všetko priveľké/primalé: **Nastavenia → Vzhľad → Veľkosť rozhrania** (80–125 %).
 - Celá obrazovka (skryté systémové lišty) je predvolene zapnutá – na nízkom displeji by zaberali veľa miesta.
-- Zálohy na USB sú kompatibilné s 2 DIN verziou (obnova funguje oboma smermi).
+- Zálohy na USB kľúč idú do priečinka `HorizonZaloha`. Obnoviť sa dá aj záloha z Altea Launchera (opačne nie).
 
 ## Čo vie
 
@@ -34,7 +36,7 @@ Tlačidlo **Späť** launcher nikdy nezavrie, tlačidlo **Domov** zavrie zásuvk
 
 ### Možnosť A – Android Studio (odporúčané)
 1. Nainštaluj Android Studio (Ladybug 2024.2 alebo novšie).
-2. **File → Open** → vyber priečinok `AlteaLauncher1DIN`.
+2. **File → Open** → vyber priečinok `HorizonLauncher`.
 3. Počkaj na Gradle Sync (prvýkrát stiahne závislosti, chvíľu to trvá).
 4. **Build → Build App Bundle(s) / APK(s) → Build APK(s)**.
 5. APK nájdeš v `app/build/outputs/apk/debug/app-debug.apk`.
@@ -42,7 +44,7 @@ Tlačidlo **Späť** launcher nikdy nezavrie, tlačidlo **Domov** zavrie zásuvk
 ### Možnosť B – GitHub (bez inštalácie čohokoľvek)
 1. Nahraj priečinok do nového GitHub repozitára.
 2. Záložka **Actions** → workflow *Build APK* sa spustí sám.
-3. Po dobehnutí stiahni artefakt **AlteaLauncher1DIN-apk**.
+3. Po dobehnutí stiahni artefakt **HorizonLauncher-apk**.
 
 ## 2. Inštalácia do rádia
 1. Skopíruj APK na USB kľúč → v rádiu otvor cez správcu súborov → Inštalovať
@@ -57,12 +59,12 @@ Tlačidlo **Späť** launcher nikdy nezavrie, tlačidlo **Domov** zavrie zásuvk
 Pripoj rádio k PC cez USB/ADB (alebo cez Wi-Fi ADB) a spusti:
 
 ```
-adb shell cmd notification allow_listener sk.altea.launcher.din1/sk.altea.launcher.media.MediaListenerService
+adb shell cmd notification allow_listener sk.horizon.launcher/sk.horizon.launcher.media.MediaListenerService
 ```
 
 Na Android 7–8:
 ```
-adb shell settings put secure enabled_notification_listeners sk.altea.launcher.din1/sk.altea.launcher.media.MediaListenerService
+adb shell settings put secure enabled_notification_listeners sk.horizon.launcher/sk.horizon.launcher.media.MediaListenerService
 ```
 
 ## Offline mapa (bez SIM karty)
@@ -78,7 +80,7 @@ Na samotnú navigáciu si doma cez Wi-Fi stiahni offline mapy v Google Mapách
 ## Štruktúra projektu
 
 ```
-app/src/main/java/sk/altea/launcher/
+app/src/main/java/sk/horizon/launcher/
 ├── MainActivity.kt          – HOME aktivita, povolenia, celá obrazovka
 ├── LauncherViewModel.kt     – stav launchera, dock, nastavenia
 ├── data/AppRepository.kt    – zoznam aplikácií, predvolené aplikácie pre dock

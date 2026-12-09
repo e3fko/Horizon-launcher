@@ -1,4 +1,4 @@
-package sk.altea.launcher.data
+package sk.horizon.launcher.data
 
 import android.content.Context
 import android.content.Intent
@@ -16,7 +16,7 @@ import java.util.zip.ZipOutputStream
 
 /** Nastavenia zálohy – vlastný súbor, aby ich obnova zo zálohy neprepísala. */
 class BackupPrefs(context: Context) {
-    private val sp = context.getSharedPreferences("altea_backup", Context.MODE_PRIVATE)
+    private val sp = context.getSharedPreferences("horizon_backup", Context.MODE_PRIVATE)
 
     var enabled: Boolean
         get() = sp.getBoolean("enabled", true)
@@ -49,7 +49,7 @@ class BackupPrefs(context: Context) {
 /**
  * Denná záloha dát launchera na USB kľúč.
  *
- * Na kľúči vznikne priečinok [DIR_NAME] a v ňom `altea_RRRR-MM-DD.zip` (jeden súbor za deň).
+ * Na kľúči vznikne priečinok [DIR_NAME] a v ňom `horizon_RRRR-MM-DD.zip` (jeden súbor za deň).
  * Ponechá sa iba [KEEP] najnovších záloh – pri ďalšej sa najstaršia zmaže.
  * V ZIP-e: cardata.json (tankovanie, pripomienky, jazdy), nastavenia + počítadlá (prefs.json)
  * a pre čitateľnosť aj kniha_jazd.csv.
@@ -58,8 +58,8 @@ class BackupManager(private val ctx: Context) {
 
     val prefs = BackupPrefs(ctx)
 
-    /** Mená SharedPreferences, ktoré sa zálohujú (altea_backup zámerne nie). */
-    private val prefFiles = listOf("altea_launcher", "altea_trip")
+    /** Mená SharedPreferences, ktoré sa zálohujú (horizon_backup zámerne nie). */
+    private val prefFiles = listOf("horizon_launcher", "horizon_trip")
 
     fun today(now: Long = System.currentTimeMillis()): String = DAY.format(Date(now))
 
@@ -98,7 +98,7 @@ class BackupManager(private val ctx: Context) {
 
     /**
      * Priečinok so zálohami. Android 11+ nedovolí vybrať koreň USB kľúča, takže používateľ zvyčajne
-     * vytvorí a vyberie priamo priečinok „AlteaZaloha“ – vtedy zálohy idú doň, inak do podpriečinka.
+     * vytvorí a vyberie priamo priečinok „HorizonZaloha“ – vtedy zálohy idú doň, inak do podpriečinka.
      */
     private fun backupDir(root: DocumentFile, create: Boolean): DocumentFile? {
         if (root.name.equals(DIR_NAME, ignoreCase = true)) return root
@@ -170,7 +170,7 @@ class BackupManager(private val ctx: Context) {
                 zip.closeEntry()
             }
             val info = JSONObject()
-                .put("app", "Altea Launcher")
+                .put("app", APP_ID)
                 .put("version", runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull())
                 .put("created", now)
             put("info.json", info.toString(2).toByteArray())
@@ -215,13 +215,13 @@ class BackupManager(private val ctx: Context) {
             while (true) {
                 val e = zip.nextEntry ?: break
                 when (e.name) {
-                    "info.json" -> isOurs = JSONObject(zip.readBytes().toString(Charsets.UTF_8)).optString("app") == "Altea Launcher"
+                    "info.json" -> isOurs = JSONObject(zip.readBytes().toString(Charsets.UTF_8)).optString("app") in ACCEPTED_APPS
                     "cardata.json" -> car = zip.readBytes()
                     "prefs.json" -> prefsJson = zip.readBytes().toString(Charsets.UTF_8)
                 }
             }
         }
-        if (!isOurs || (car == null && prefsJson == null)) return@runCatching "Toto nie je záloha Altea Launchera"
+        if (!isOurs || (car == null && prefsJson == null)) return@runCatching "Toto nie je záloha Horizon Launchera"
         car?.let { bytes ->
             JSONObject(bytes.toString(Charsets.UTF_8)) // overenie, že je to platný JSON
             val f = File(ctx.filesDir, "cardata.json")
@@ -232,7 +232,8 @@ class BackupManager(private val ctx: Context) {
         prefsJson?.let { s ->
             val root = JSONObject(s)
             for (file in prefFiles) {
-                val o = root.optJSONObject(file) ?: continue
+                // zálohy z 2 DIN verzie (Altea Launcher) majú prefs pod pôvodnými menami altea_…
+                val o = root.optJSONObject(file) ?: root.optJSONObject(file.replace("horizon_", "altea_")) ?: continue
                 val ed = ctx.getSharedPreferences(file, Context.MODE_PRIVATE).edit().clear()
                 o.keys().forEach { k ->
                     val e = o.getJSONObject(k)
@@ -255,10 +256,13 @@ class BackupManager(private val ctx: Context) {
     }.getOrElse { e -> "Obnova sa nepodarila: ${e.message ?: e.javaClass.simpleName}" }
 
     companion object {
-        const val DIR_NAME = "AlteaZaloha"
-        const val PREFIX = "altea_"
+        const val DIR_NAME = "HorizonZaloha"
+        const val PREFIX = "horizon_"
+        private const val APP_ID = "Horizon Launcher"
+        /** Obnoviť sa dá aj záloha z 2 DIN verzie (Altea Launcher) – dáta majú rovnaký formát. */
+        private val ACCEPTED_APPS = setOf(APP_ID, "Altea Launcher")
         const val KEEP = 5
-        private val NAME_RE = Regex("""altea_\d{4}-\d{2}-\d{2}\.zip""")
+        private val NAME_RE = Regex("""horizon_\d{4}-\d{2}-\d{2}\.zip""")
         private val DAY get() = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     }
 }

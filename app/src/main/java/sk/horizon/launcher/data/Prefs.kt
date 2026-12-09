@@ -1,10 +1,10 @@
-package sk.altea.launcher.data
+package sk.horizon.launcher.data
 
 import android.content.Context
 
 /** Jednoduché ukladanie nastavení launchera. */
 class Prefs(context: Context) {
-    private val sp = context.getSharedPreferences("altea_launcher", Context.MODE_PRIVATE)
+    private val sp = context.getSharedPreferences("horizon_launcher", Context.MODE_PRIVATE)
 
     var accentIndex: Int
         get() = sp.getInt("accent", 0)

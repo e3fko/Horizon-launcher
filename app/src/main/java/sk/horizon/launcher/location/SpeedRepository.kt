@@ -1,4 +1,4 @@
-package sk.altea.launcher.location
+package sk.horizon.launcher.location
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -67,7 +67,7 @@ data class TripState(
 class SpeedRepository(private val context: Context) {
 
     private val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-    private val sp = context.getSharedPreferences("altea_trip", Context.MODE_PRIVATE)
+    private val sp = context.getSharedPreferences("horizon_trip", Context.MODE_PRIVATE)
 
     private val _state = MutableStateFlow(GpsState())
     val state: StateFlow<GpsState> = _state.asStateFlow()

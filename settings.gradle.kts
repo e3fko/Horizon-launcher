@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AlteaLauncher"
+rootProject.name = "HorizonLauncher"
 include(":app")

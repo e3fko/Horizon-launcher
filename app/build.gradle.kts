@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "sk.altea.launcher"
+    namespace = "sk.horizon.launcher"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "sk.altea.launcher.din1" // iný balík ako 2 DIN verzia – dajú sa mať obe naraz
+        applicationId = "sk.horizon.launcher" // iný balík ako Altea Launcher (2 DIN) – dajú sa mať obe naraz
         minSdk = 24          // Android 7.0+ (väčšina čínskych rádií)
         targetSdk = 35
         versionCode = 1

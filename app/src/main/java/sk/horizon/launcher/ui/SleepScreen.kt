@@ -1,4 +1,4 @@
-package sk.altea.launcher.ui
+package sk.horizon.launcher.ui
 
 import android.os.SystemClock
 import androidx.compose.foundation.background
@@ -34,8 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import sk.altea.launcher.LauncherViewModel
-import sk.altea.launcher.MapOwner
+import sk.horizon.launcher.LauncherViewModel
+import sk.horizon.launcher.MapOwner
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date

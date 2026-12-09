@@ -1,4 +1,4 @@
-package sk.altea.launcher
+package sk.horizon.launcher
 
 import android.content.Context
 import android.os.Build
@@ -42,7 +42,7 @@ object CrashLog {
                     app.packageManager.getPackageInfo(app.packageName, 0).versionName
                 }.getOrNull() ?: "?"
                 val text = buildString {
-                    append("Altea Launcher ").append(version).append('\n')
+                    append("Horizon Launcher ").append(version).append('\n')
                     append(SimpleDateFormat("d.M.yyyy HH:mm:ss", Locale.US).format(Date())).append('\n')
                     append("Android ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n")
                     append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append('\n')

@@ -1,4 +1,4 @@
-package sk.altea.launcher.ui
+package sk.horizon.launcher.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -66,16 +66,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import sk.altea.launcher.LauncherViewModel
-import sk.altea.launcher.Screen
-import sk.altea.launcher.data.CarDataRepository
-import sk.altea.launcher.data.FuelEntry
-import sk.altea.launcher.data.REMINDER_PRESETS
-import sk.altea.launcher.data.Reminder
-import sk.altea.launcher.data.ReminderKind
-import sk.altea.launcher.data.Severity
-import sk.altea.launcher.location.SpeedRepository
-import sk.altea.launcher.ui.theme.Palette
+import sk.horizon.launcher.LauncherViewModel
+import sk.horizon.launcher.Screen
+import sk.horizon.launcher.data.CarDataRepository
+import sk.horizon.launcher.data.FuelEntry
+import sk.horizon.launcher.data.REMINDER_PRESETS
+import sk.horizon.launcher.data.Reminder
+import sk.horizon.launcher.data.ReminderKind
+import sk.horizon.launcher.data.Severity
+import sk.horizon.launcher.location.SpeedRepository
+import sk.horizon.launcher.ui.theme.Palette
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -535,9 +535,9 @@ private data class MonthStat(
 
 /** Posledných [count] mesiacov (najstarší prvý) – km z histórie jázd + prebiehajúcej jazdy, palivo z tankovaní. */
 private fun monthStats(
-    trips: List<sk.altea.launcher.data.TripRecord>,
+    trips: List<sk.horizon.launcher.data.TripRecord>,
     fuel: List<FuelEntry>,
-    current: sk.altea.launcher.location.TripState,
+    current: sk.horizon.launcher.location.TripState,
     count: Int,
 ): List<MonthStat> {
     val cal = java.util.Calendar.getInstance()

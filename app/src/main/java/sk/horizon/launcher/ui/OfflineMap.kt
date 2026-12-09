@@ -1,4 +1,4 @@
-package sk.altea.launcher.ui
+package sk.horizon.launcher.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -37,7 +37,7 @@ import org.mapsforge.map.layer.renderer.TileRendererLayer
 import org.mapsforge.map.model.common.Observer
 import org.mapsforge.map.reader.MapFile
 import org.mapsforge.map.rendertheme.ExternalRenderTheme
-import sk.altea.launcher.ui.theme.Palette
+import sk.horizon.launcher.ui.theme.Palette
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -150,7 +150,7 @@ fun OfflineMap(
             if (holder.layers != null && holder.layers != layers) {
                 holder.layers = layers
                 holder.layer.renderThemeFuture?.decrementRefCount()
-                holder.layer.setXmlRenderTheme(AlteaMapTheme(layers))
+                holder.layer.setXmlRenderTheme(HorizonMapTheme(layers))
                 holder.cache.purge()
                 holder.layer.requestRedraw()
             }
@@ -205,7 +205,7 @@ private fun createHolder(
         context.assets.open("outline_theme.xml").use { input -> themeFile.outputStream().use { input.copyTo(it) } }
         layer.setXmlRenderTheme(ExternalRenderTheme(themeFile))
     } else {
-        layer.setXmlRenderTheme(AlteaMapTheme(layers)) // téma pre jazdu autom (MOTORIDER) so zvolenými detailmi
+        layer.setXmlRenderTheme(HorizonMapTheme(layers)) // téma pre jazdu autom (MOTORIDER) so zvolenými detailmi
     }
     view.layerManager.layers.add(layer)
 
