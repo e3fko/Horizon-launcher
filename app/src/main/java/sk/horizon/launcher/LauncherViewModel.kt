@@ -26,19 +26,21 @@ import org.mapsforge.map.reader.MapFile
 import sk.horizon.launcher.data.AppInfo
 import sk.horizon.launcher.data.BackupManager
 import sk.horizon.launcher.data.CarDataRepository
+import sk.horizon.launcher.data.FoundBackup
 import sk.horizon.launcher.data.FuelEntry
 import sk.horizon.launcher.data.Reminder
 import sk.horizon.launcher.data.SunCalc
 import sk.horizon.launcher.data.TripRecord
 import sk.horizon.launcher.data.AppRepository
 import sk.horizon.launcher.data.Prefs
+import sk.horizon.launcher.location.AutoZoom
 import sk.horizon.launcher.location.SpeedRepository
 import sk.horizon.launcher.media.MediaRepository
 import sk.horizon.launcher.ui.DEFAULT_MAP_LAYERS
 import sk.horizon.launcher.ui.theme.Accents
 import java.io.File
 
-enum class Screen { HOME, APPS, SETTINGS, TRIP, SLEEP, CAR }
+enum class Screen { HOME, APPS, SETTINGS, TRIP, SLEEP, CAR, NOTIFS }
 
 /**
  * Ktorá mapa smie práve existovať. Hlavná (farebná) a spánková (obrysová) mapa nikdy nebežia naraz –
@@ -75,6 +77,10 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var fullscreen by mutableStateOf(prefs.fullscreen)
         private set
+    var statusBarSpace by mutableStateOf(prefs.statusBarSpace)
+        private set
+    var statusBarDp by mutableIntStateOf(prefs.statusBarDp)
+        private set
     var carName by mutableStateOf(prefs.carName)
         private set
     var uiScale by mutableIntStateOf(prefs.uiScale.coerceIn(70, 140))
@@ -101,6 +107,15 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var mapZoom by mutableIntStateOf(prefs.mapZoom.coerceIn(MIN_ZOOM, MAX_ZOOM))
         private set
+    /** Priblíženie, ktoré mapa práve ukazuje: ručné ([mapZoom], uložené) alebo automatické podľa rýchlosti. */
+    var shownZoom by mutableIntStateOf(mapZoom)
+        private set
+    var autoZoom by mutableStateOf(prefs.autoZoom)
+        private set
+    var autoZoomLevels by mutableStateOf(prefs.autoZoomLevels.map { it.coerceIn(MIN_ZOOM, MAX_ZOOM) })
+        private set
+    private val zoomer = AutoZoom()
+    private var zoomFixMs = 0L
     var darkMap by mutableStateOf(prefs.darkMap)
         private set
 
@@ -145,6 +160,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         refreshApps()
+        viewModelScope.launch { speed.state.collect(::autoZoomTick) }
         // ukončená jazda -> kniha jázd
         speed.onTripFinished = { t, end, lat, lon ->
             car.addTrip(
@@ -152,7 +168,11 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
         // zapamätaj si prehrávač, ktorý hral naposledy (na pokračovanie po naštartovaní)
+        media.projectionPackage = prefs.aaApp?.substringBefore('/')
         media.onPlaying = { pkg -> if (pkg != prefs.lastMediaPkg && pkg != ctx.packageName) prefs.lastMediaPkg = pkg }
+        // skladba z mobilu (Polaris Addon) – beží s procesom, aj keď je na popredí Android Auto;
+        // stav (zapnuté/vypnuté) drží iba PhoneLink.enabled
+        sk.horizon.launcher.media.PhoneLink.init(ctx)
     }
 
     // ---------- hudba po naštartovaní ----------
@@ -229,6 +249,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- životný cyklus ----------
 
     fun onStart() {
+        sk.horizon.launcher.media.PhoneLink.ensureRunning()
         onUserActivity()
         mediaAccess = media.hasAccess()
         media.start()
@@ -264,6 +285,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
+        // PhoneLink sa tu NEzastavuje – nový ViewModel (nová aktivita) ho už používa
         media.stop()
         speed.stop()
     }
@@ -321,6 +343,11 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openMusic() {
+        // hudba z mobilu -> aplikácia Android Auto (ZLink), ak je vybraná
+        if (media.state.value.fromPhone) {
+            val aa = aaAppInfo()
+            if (aa != null && AppRepository.launch(ctx, aa)) return
+        }
         if (!media.openPlayer()) launchSlot(1)
     }
 
@@ -356,6 +383,13 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         toast("Skopírované – vlož to do chatu")
     }
 
+    /** Zoznam upozornení z mobilu (zvonček, ťuknutie na okienko). */
+    fun openNotifications() {
+        pickerSlot = null
+        screen = Screen.NOTIFS
+        onUserActivity()
+    }
+
     fun goHome() {
         screen = Screen.HOME
         pickerSlot = null
@@ -363,11 +397,12 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- offline mapa ----------
 
-    fun zoomIn() = setZoom(mapZoom + 1)
-    fun zoomOut() = setZoom(mapZoom - 1)
+    fun zoomIn() = setZoom(shownZoom + 1)
+    fun zoomOut() = setZoom(shownZoom - 1)
 
     fun onMapUserMove() {
         mapFollow = false
+        zoomer.pause(android.os.SystemClock.elapsedRealtime())
         mapTouchCount++
     }
 
@@ -377,12 +412,44 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Zoom zmenený gestom priamo na mape. */
     fun onMapZoomChanged(z: Int) {
-        if (z != mapZoom) setZoom(z)
+        if (z != shownZoom) setZoom(z)
     }
 
+    /** Ručné priblíženie (tlačidlá, gesto) – uloží sa a automatiku na chvíľu pozastaví. */
     private fun setZoom(z: Int) {
         mapZoom = z.coerceIn(MIN_ZOOM, MAX_ZOOM)
         prefs.mapZoom = mapZoom
+        shownZoom = mapZoom
+        zoomer.pause(android.os.SystemClock.elapsedRealtime())
+    }
+
+    /** Každý nový stav GPS: bez signálu alebo bez rýchlosti ostáva priblíženie, aké je. */
+    private fun autoZoomTick(s: sk.horizon.launcher.location.GpsState) {
+        if (s.fixLost || !s.speedKnown) return zoomer.onLost()
+        if (s.fixElapsedMs == zoomFixMs) return // zmenili sa iba satelity
+        zoomFixMs = s.fixElapsedMs
+        zoomer.onSpeed(s.speedKmh, s.fixElapsedMs)
+        if (!autoZoom || !mapFollow) return
+        val z = zoomer.step(shownZoom, autoZoomLevels, s.fixElapsedMs)
+        if (z == shownZoom) return
+        android.util.Log.i("HorizonZoom", "${s.speedKmh.roundToInt()} km/h: priblíženie $shownZoom -> $z")
+        shownZoom = z
+    }
+
+    fun updateAutoZoom(v: Boolean) {
+        autoZoom = v
+        prefs.autoZoom = v
+        zoomer.resume()
+        if (!v) shownZoom = mapZoom
+    }
+
+    fun updateAutoZoomLevel(range: Int, z: Int) = chooseAutoZoomLevels(
+        autoZoomLevels.toMutableList().also { it[range] = z.coerceIn(MIN_ZOOM, MAX_ZOOM) },
+    )
+
+    fun chooseAutoZoomLevels(v: List<Int>) {
+        autoZoomLevels = v
+        prefs.autoZoomLevels = v
     }
 
     fun updateDarkMap(v: Boolean) {
@@ -665,6 +732,69 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     private val backup = BackupManager(app)
 
+    /** Rádio nemá systémový výber priečinka → USB kľúč sa hľadá priamo. */
+    var backupDirect by mutableStateOf(backup.prefs.direct)
+        private set
+    /** Priamy režim: kde je posledná záloha („“ = ešte nebola), či je na kľúči a výsledok hľadania. */
+    var backupPath by mutableStateOf(backup.prefs.lastPath)
+        private set
+    var backupPlace by mutableStateOf(backup.prefs.lastPlace)
+        private set
+    var backupOnUsb by mutableStateOf(backup.prefs.lastOnUsb)
+        private set
+    var backupAppFolder by mutableStateOf(backup.prefs.lastAppFolder)
+        private set
+    var backupReport by mutableStateOf(backup.prefs.report)
+        private set
+    var storageGranted by mutableStateOf(backup.hasStoragePermission())
+        private set
+    /** Zálohy ponúknuté na obnovu bez systémového výberu súboru; null = zoznam je zavretý. */
+    var restoreList by mutableStateOf<List<FoundBackup>?>(null)
+        private set
+    /** Záloha čakajúca na potvrdenie „prepísať súčasné dáta“. */
+    var restorePending by mutableStateOf<RestoreRequest?>(null)
+
+    class RestoreRequest(val label: String, val run: () -> String?)
+
+    /** Existuje v rádiu naozaj systémový výber priečinka? (Niektoré zostavy majú iba prázdnu náhradu.) */
+    fun folderPickerAvailable(): Boolean {
+        val pkg = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).resolveActivity(ctx.packageManager)?.packageName ?: return false
+        return !pkg.contains("stub", ignoreCase = true)
+    }
+
+    /** Pri štarte: ak kľúč ešte nie je vybraný a výber v rádiu neexistuje, prejdi na priamy režim. */
+    fun detectDirectBackup() {
+        if (!backupDirect && backup.prefs.treeUri == null && !folderPickerAvailable()) useDirectBackup()
+    }
+
+    fun useDirectBackup() {
+        backup.prefs.direct = true
+        backup.prefs.lastDay = "" // nové miesto -> zálohuj hneď
+        backupDirect = true
+        android.util.Log.i(BACKUP_TAG, "priamy režim (bez výberu priečinka)")
+    }
+
+    /** Raz si vypýtaj prístup k úložisku samo od seba (potom už iba ťuknutím v Nastaveniach). */
+    fun shouldAskStorage(): Boolean {
+        if (!backupDirect || !backupEnabled || backup.prefs.askedStorage || backup.hasStoragePermission()) return false
+        backup.prefs.askedStorage = true
+        return true
+    }
+
+    fun openRestoreList() {
+        viewModelScope.launch { restoreList = withContext(Dispatchers.IO) { backup.direct().findAll() } }
+    }
+
+    fun closeRestoreList() { restoreList = null }
+
+    fun askRestore(b: FoundBackup) {
+        restorePending = RestoreRequest("${b.file.name} (${b.place})") { backup.restore(b.file) }
+    }
+
+    fun askRestore(uri: Uri) {
+        restorePending = RestoreRequest(uri.lastPathSegment?.substringAfterLast('/') ?: "vybraný súbor") { backup.restore(uri) }
+    }
+
     var backupEnabled by mutableStateOf(backup.prefs.enabled)
         private set
     var backupTarget by mutableStateOf(backup.prefs.treeUri?.let { backup.prefs.treeName })
@@ -688,6 +818,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     /** Používateľ vybral priečinok na USB kľúči. */
     fun setBackupTarget(uri: Uri) {
         backupTarget = backup.setTree(uri)
+        backupDirect = false
         backupError = ""
         backupNow(manual = true)
     }
@@ -701,9 +832,19 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             backupRunning = false
             backupLastMs = backup.prefs.lastMs
             backupError = err ?: ""
+            backupPath = backup.prefs.lastPath
+            backupPlace = backup.prefs.lastPlace
+            backupOnUsb = backup.prefs.lastOnUsb
+            backupAppFolder = backup.prefs.lastAppFolder
+            backupReport = backup.prefs.report
+            storageGranted = backup.hasStoragePermission()
             refreshBackupList()
             android.util.Log.i(BACKUP_TAG, if (err == null) "záloha hotová" else "záloha zlyhala: $err")
-            if (manual) toast(err ?: "Záloha uložená na USB kľúč")
+            if (manual) {
+                Toast.makeText(
+                    ctx, err ?: if (backupDirect) "Záloha uložená: $backupPlace" else "Záloha uložená na USB kľúč", Toast.LENGTH_LONG,
+                ).show()
+            }
         }
     }
 
@@ -711,22 +852,24 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     fun maybeBackup() {
         if (backupRunning || !backup.isDue()) return
         viewModelScope.launch {
-            val available = withContext(Dispatchers.IO) { backup.isAvailable() }
+            val available = withContext(Dispatchers.IO) { backup.canRunNow() }
             if (available) backupNow(manual = false)
         }
     }
 
     fun refreshBackupList() {
         viewModelScope.launch {
-            backupList = withContext(Dispatchers.IO) { if (backup.isAvailable()) backup.list() else null }
+            backupList = withContext(Dispatchers.IO) { backup.list() }
         }
     }
 
     /** Obnova zo ZIP zálohy – po úspechu sa launcher reštartuje. */
-    fun restoreBackup(uri: Uri) {
+    fun confirmRestore() {
+        val request = restorePending ?: return
+        restorePending = null
         viewModelScope.launch {
             speed.stop() // nech GPS neprepíše obnovené počítadlá
-            val err = withContext(Dispatchers.IO) { backup.restore(uri) }
+            val err = withContext(Dispatchers.IO) { request.run() }
             if (err != null) {
                 speed.start()
                 toast(err)
@@ -756,6 +899,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     fun chooseAaApp(key: String?) {
         aaApp = key
         prefs.aaApp = key
+        media.projectionPackage = key?.substringBefore('/')
+        media.start()
     }
 
     fun updateAaOnUsb(v: Boolean) {
@@ -819,15 +964,28 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         prefs.showSeconds = v
     }
 
+    fun updateStatusBarSpace(v: Boolean) {
+        statusBarSpace = v
+        prefs.statusBarSpace = v
+    }
+
+    fun updateStatusBarDp(v: Int) {
+        statusBarDp = v
+        prefs.statusBarDp = v
+    }
+
+    fun copyMediaDiagnostics() {
+        val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("Horizon Launcher hudba", media.diagnostics()))
+        toast("Skopírované – vlož to do chatu")
+    }
+
     fun updateFullscreen(v: Boolean) {
         fullscreen = v
         prefs.fullscreen = v
     }
 
     val packageName: String get() = ctx.packageName
-    val versionName: String by lazy {
-        runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: ""
-    }
 
     fun updateUiScale(v: Int) {
         uiScale = v
@@ -868,6 +1026,10 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         errorMessage?.let { toast(it) }
         false
     }
+
+    /** Verzia nainštalovaného launchera („3.0“). */
+    val versionName: String =
+        runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: "?"
 
     fun toast(msg: String) = Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
 

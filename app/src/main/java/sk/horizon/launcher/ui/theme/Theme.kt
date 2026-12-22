@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -52,6 +53,14 @@ fun HorizonTheme(accent: Color, content: @Composable () -> Unit) {
     }
 }
 
+private val LocalStripDensity = staticCompositionLocalOf<Density?> { null }
+
+/** Dialóg má vlastné okno so systémovou hustotou – týmto dostane rovnakú (zmenšenú) ako zvyšok rozhrania. */
+@Composable
+fun StripDialogContent(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalDensity provides (LocalStripDensity.current ?: LocalDensity.current), content = content)
+}
+
 /** Najmenšia výška rozhrania v dp, pre ktorú je navrhnuté rozloženie 1 DIN. */
 const val MIN_HEIGHT_DP = 236f
 
@@ -67,6 +76,7 @@ fun StripDensity(scalePercent: Int, content: @Composable () -> Unit) {
         var d = base.density
         if (constraints.hasBoundedHeight && constraints.maxHeight / d < MIN_HEIGHT_DP) d = constraints.maxHeight / MIN_HEIGHT_DP
         d *= scalePercent / 100f
-        CompositionLocalProvider(LocalDensity provides Density(d, base.fontScale.coerceAtMost(1.1f)), content = content)
+        val strip = Density(d, base.fontScale.coerceAtMost(1.1f))
+        CompositionLocalProvider(LocalDensity provides strip, LocalStripDensity provides strip, content = content)
     }
 }

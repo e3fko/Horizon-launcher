@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import sk.horizon.launcher.KeepBarsHidden
 import sk.horizon.launcher.LauncherViewModel
 import sk.horizon.launcher.Screen
 import sk.horizon.launcher.data.AppInfo
@@ -98,6 +99,7 @@ fun AppPickerDialog(
         if (query.isBlank()) apps else apps.filter { it.label.contains(query.trim(), ignoreCase = true) }
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        KeepBarsHidden()
         Column(
             Modifier
                 .fillMaxWidth(0.94f)

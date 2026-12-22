@@ -12,15 +12,26 @@ android {
         applicationId = "sk.horizon.launcher" // iný balík ako Altea Launcher (2 DIN) – dajú sa mať obe naraz
         minSdk = 24          // Android 7.0+ (väčšina čínskych rádií)
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
+    }
+
+    // Stály podpisový kľúč (ten istý ako Polaris): na GitHube zo Secrets, lokálne ~/.android/debug.keystore.
+    // S iným kľúčom by sa APK nedalo nainštalovať ako aktualizácia. Do repozitára nikdy nepatrí.
+    val keystorePath = System.getenv("POLARIS_KEYSTORE")
+    signingConfigs {
+        if (keystorePath != null) create("stable") {
+            storeFile = file(keystorePath)
+            storePassword = System.getenv("POLARIS_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("POLARIS_KEY_ALIAS")
+            keyPassword = System.getenv("POLARIS_KEY_PASSWORD")
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // podpis debug kľúčom -> release APK sa dá priamo nainštalovať
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (keystorePath != null) "stable" else "debug")
         }
     }
 
@@ -55,4 +66,7 @@ dependencies {
     implementation("org.mapsforge:mapsforge-map-android:0.25.0")
     implementation("org.mapsforge:mapsforge-themes:0.25.0")
     implementation("com.caverock:androidsvg:1.4")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303") // v testoch na PC je org.json z Androidu iba prázdna náhrada
 }

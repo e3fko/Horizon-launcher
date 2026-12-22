@@ -70,7 +70,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
+import sk.horizon.launcher.KeepBarsHidden
 import sk.horizon.launcher.LauncherViewModel
 import sk.horizon.launcher.MapOwner
 import sk.horizon.launcher.Screen
@@ -81,7 +91,10 @@ import sk.horizon.launcher.data.Severity
 import sk.horizon.launcher.data.ReminderStatus
 import sk.horizon.launcher.data.ReminderKind
 import sk.horizon.launcher.data.Reminder
+import sk.horizon.launcher.media.MediaState
 import sk.horizon.launcher.media.NavInfo
+import sk.horizon.launcher.notif.PhoneNotifs
+import sk.horizon.launcher.ui.theme.StripDialogContent
 import sk.horizon.launcher.ui.theme.Palette
 import java.util.Calendar
 import java.util.Locale
@@ -169,12 +182,18 @@ private fun InfoCard(vm: LauncherViewModel, now: Long, gps: GpsState, hasFix: Bo
     val date = "${DAYS[cal.get(Calendar.DAY_OF_WEEK) - 1]} ${cal.get(Calendar.DAY_OF_MONTH)}.${cal.get(Calendar.MONTH) + 1}."
 
     Column(modifier.clip(RoundedCornerShape(20.dp)).background(CardBg)) {
-        // ťuknutie na hodiny = spánková obrazovka
-        Column(
-            Modifier.fillMaxWidth().clickable { vm.goSleep() }.padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 4.dp),
-        ) {
-            Text(time, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, lineHeight = 32.sp)
-            Text(date, fontSize = 13.sp, color = Palette.TextSecondary, maxLines = 1)
+        Box(Modifier.fillMaxWidth()) {
+            // ťuknutie na hodiny = spánková obrazovka, podržanie = nastavenia
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .combinedClickable(onClick = { vm.goSleep() }, onLongClick = { vm.screen = Screen.SETTINGS })
+                    .padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 4.dp),
+            ) {
+                Text(time, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, lineHeight = 32.sp)
+                Text(date, fontSize = 13.sp, color = Palette.TextSecondary, maxLines = 1)
+            }
+            NotifBell(vm, Modifier.align(Alignment.BottomEnd).padding(end = 6.dp))
         }
         // zvyšok = palubný počítač (ťuk = detail, podržanie = nová jazda)
         Column(
@@ -201,6 +220,24 @@ private fun InfoCard(vm: LauncherViewModel, now: Long, gps: GpsState, hasFix: Bo
             MiniStat(
                 "Výška",
                 (if (alt != null) "${alt.roundToInt()} m" else "– m") + (if (hasFix && dir != null) " · ${headingName(dir)}" else ""),
+            )
+        }
+    }
+}
+
+/** Zvonček pri hodinách: upozornenia z mobilu, bodka = neprečítané. */
+@Composable
+private fun NotifBell(vm: LauncherViewModel, modifier: Modifier) {
+    val notifs by PhoneNotifs.items.collectAsState()
+    Box(
+        modifier.size(40.dp).clip(CircleShape).clickable { vm.openNotifications() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Rounded.Notifications, "Upozornenia", tint = Palette.TextSecondary, modifier = Modifier.size(22.dp))
+        if (notifs.any { it.unread }) {
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(6.dp).size(11.dp).clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary).border(2.dp, CardBg, CircleShape)
             )
         }
     }
@@ -282,7 +319,7 @@ private fun MapCard(vm: LauncherViewModel, gps: GpsState, hasFix: Boolean, onImp
                         bearing = gps.bearing,
                         hasFix = hasFix,
                         follow = vm.mapFollow,
-                        zoom = vm.mapZoom,
+                        zoom = vm.shownZoom,
                         dark = vm.isMapDark(System.currentTimeMillis() / 60_000L * 60_000L, gps.lat, gps.lon),
                         onUserMove = vm::onMapUserMove,
                         onZoomChanged = vm::onMapZoomChanged,
@@ -511,14 +548,26 @@ private fun MapMessage(icon: ImageVector?, title: String, text: String, button: 
 
 // ================================================================ hudba
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MediaCard(vm: LauncherViewModel, modifier: Modifier) {
     val st by vm.media.state.collectAsState()
     val accent = MaterialTheme.colorScheme.primary
-    Box(modifier.clip(RoundedCornerShape(20.dp)).background(CardBg)) {
+    // podržanie karty = diagnostika spojenia s mobilom (Polaris Addon)
+    var diag by remember { mutableStateOf(false) }
+    if (diag) PhoneDiagDialog(vm) { diag = false }
+    Box(
+        modifier.clip(RoundedCornerShape(20.dp)).background(CardBg)
+            .combinedClickable(
+                interactionSource = remember { MutableInteractionSource() }, indication = null,
+                onClick = {}, onLongClick = { diag = true },
+            ),
+    ) {
         when {
             // bez prístupu k upozorneniam alebo keď nič nehrá: pripomienka, súhrn mesiaca, „Pustiť hudbu“
-            !vm.mediaAccess || !st.hasSession -> IdleMediaCard(vm)
+            (!vm.mediaAccess && !st.fromPhone) || !st.hasSession -> IdleMediaCard(vm)
+            // hudba cez ZLink / Android Auto: iba názov a obrázok, ovláda sa na mobile alebo v ZLinku
+            !st.controllable -> PhoneMediaCard(vm, st) { diag = true }
             else -> {
                 val pos by produceState(0L, st) {
                     while (true) {
@@ -532,7 +581,8 @@ private fun MediaCard(vm: LauncherViewModel, modifier: Modifier) {
                 }
                 Column(Modifier.fillMaxSize().padding(12.dp)) {
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { vm.openMusic() },
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .combinedClickable(onClick = { vm.openMusic() }, onLongClick = { diag = true }),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
@@ -583,6 +633,124 @@ private fun MediaCard(vm: LauncherViewModel, modifier: Modifier) {
                         RoundButton(Icons.Rounded.SkipNext, "Ďalšia", 44.dp, Color.White.copy(alpha = 0.08f)) { vm.media.next() }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Hudba z mobilu bez ovládania (relácia ZLinku): obrázok, názov, interpret. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PhoneMediaCard(vm: LauncherViewModel, st: MediaState, onLongClick: () -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    st.art?.let {
+        Image(it, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().alpha(0.22f))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(CardBg.copy(alpha = 0.3f), CardBg))))
+    }
+    Column(
+        Modifier.fillMaxSize().combinedClickable(onClick = { vm.openMusic() }, onLongClick = onLongClick).padding(12.dp),
+    ) {
+        Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(84.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.06f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                val art = st.art
+                if (art != null) Image(art, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                else Icon(Icons.Rounded.MusicNote, null, tint = accent, modifier = Modifier.size(34.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    st.title.ifBlank { "Hudba z mobilu" }, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp,
+                )
+                if (st.artist.isNotBlank()) {
+                    Text(st.artist, fontSize = 13.sp, color = Palette.TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.PhoneAndroid, null, tint = accent, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                "Z mobilu" + (st.appLabel.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
+                fontSize = 12.sp, color = Palette.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * Stav spojenia s mobilom (Polaris Addon) – číta priamo PhoneLink / PhoneHttp (ten istý stav ako prepínač),
+ * IP rádia a mobilu, kandidáti, posledná odpoveď, chyby, štart launchera a posledný pád. Obnovuje sa živo.
+ */
+@Composable
+private fun PhoneDiagDialog(vm: LauncherViewModel, onDismiss: () -> Unit) {
+    val link = sk.horizon.launcher.media.PhoneLink
+    val enabled by link.enabled.collectAsState()
+    val http by sk.horizon.launcher.media.PhoneHttp.status.collectAsState()
+    val tcp by link.status.collectAsState()
+    val manual by link.manualIp.collectAsState()
+    val radio = remember(http.scans, http.phoneIp) { sk.horizon.launcher.media.PhoneHttp.radioAddresses() }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val crash = remember { sk.horizon.launcher.CrashLog.readLast(ctx) }
+    val started = remember {
+        java.text.SimpleDateFormat("d.M. HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date(link.startedAtWall))
+    }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        KeepBarsHidden()
+        val lines = buildList {
+        add("Prepínač: " + (if (enabled) "zapnutý" else "VYPNUTÝ (Nastavenia → Hudba)"))
+        add(
+            "PhoneLink: " + when {
+                !enabled -> "vypnutý"
+                http.running && tcp.running -> "beží"
+                else -> "nebeží (http=${http.running}, tcp=${tcp.running}) – strážca ho reštartuje do 3 s"
+            } + (if (link.restarts > 0) " · reštartov: ${link.restarts}" else ""),
+        )
+        add("Stav: " + http.phase.ifBlank { "-" })
+        add("IP rádia: " + radio.joinToString().ifEmpty { "žiadna sieť" })
+        add("IP mobilu: " + (http.phoneIp?.let { ip -> ip + (http.device.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: "") } ?: "nenájdený") +
+            (if (manual.isNotBlank()) " · ručne: $manual" else ""))
+        add("Kandidáti: ${http.candidates}" + (http.sources.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""))
+        add("Skenov: ${http.scans}")
+        add("Posledná odpoveď: " + http.lastOkTime.ifEmpty { "zatiaľ žiadna" })
+        if (http.lastResponse.isNotBlank()) add(http.lastResponse)
+        val ph = sk.horizon.launcher.media.PhoneHttp
+        if (http.outageSince > 0) {
+            add("PRÁVE VÝPADOK: ${ph.secs(android.os.SystemClock.elapsedRealtime() - http.outageSince)}")
+        }
+        add("Výpadky: ${http.outages} · najdlhší: " +
+            (if (http.outages > 0) "${ph.secs(http.longestOutageMs)} (${http.longestOutageAt})" else "-"))
+        add("Chyby: ${http.errorsInRow} po sebe, ${http.errorsTotal} spolu")
+        add("Posledná chyba: " + http.lastError.ifEmpty { "-" })
+        add("Intervaly: POLL_NOW_MS=${ph.POLL_NOW_MS}, RETRY_LAST_IP_MS=${ph.RETRY_LAST_IP_MS}, " +
+            "LOST_AFTER_MS=${ph.LOST_AFTER_MS}, SCAN_AFTER_MS=${ph.SCAN_AFTER_MS}, " +
+            "SCAN_INTERVAL_MS=${ph.SCAN_INTERVAL_MS}, KEEP_TRACK_MS=${ph.KEEP_TRACK_MS}, " +
+            "EMPTY_GRACE_MS=${ph.EMPTY_GRACE_MS}, " +
+            "/now timeout ${ph.NOW_CONNECT_TIMEOUT_MS}/${ph.NOW_READ_TIMEOUT_MS} ms")
+        add("Záznam chýb (čas, typ, trvanie výpadku):")
+        if (http.events.isEmpty()) add("  žiadne") else http.events.forEach { add("  $it") }
+        add("Záloha (TCP): " + tcp.clients.joinToString().ifEmpty { "nič pripojené" } + (tcp.error?.let { " · $it" } ?: ""))
+        add("Launcher spustený: $started" + (http.startedTime.takeIf { it.isNotBlank() }?.let { " · hľadanie od $it" } ?: ""))
+        add("")
+        add("Posledný pád: " + (crash?.lineSequence()?.take(14)?.joinToString("\n") ?: "žiadny"))
+        }
+        StripDialogContent {
+            Column(
+                Modifier.fillMaxWidth(0.9f).fillMaxHeight(0.94f).clip(RoundedCornerShape(20.dp))
+                    .background(Palette.Dialog).padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Spojenie s mobilom", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { vm.copyMediaDiagnostics() }) { Text("Kopírovať všetko", fontSize = 15.sp) }
+                    TextButton(onClick = onDismiss) { Text("Zavrieť", fontSize = 15.sp, color = Palette.TextSecondary) }
+                }
+                Text(
+                    lines.joinToString("\n"), fontSize = 13.sp, lineHeight = 18.sp,
+                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                )
             }
         }
     }

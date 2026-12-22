@@ -36,19 +36,26 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import sk.horizon.launcher.AA_SLOT
+import sk.horizon.launcher.KeepBarsHidden
 import sk.horizon.launcher.LauncherViewModel
 import sk.horizon.launcher.MapOwner
 import sk.horizon.launcher.Screen
+import sk.horizon.launcher.SystemBars
 import sk.horizon.launcher.ui.theme.Palette
 
 /** Pauza medzi zničením jednej mapy a vytvorením druhej (vlákna Mapsforge sa zastavujú až ~400 ms). */
@@ -61,7 +68,7 @@ fun LauncherRoot(
     onImportMap: () -> Unit,
     onExportTrips: () -> Unit,
     onEnableBt: () -> Unit,
-    onPickBackupDir: () -> Unit,
+    onPickBackupDir: (Boolean) -> Unit,
     onRestoreBackup: () -> Unit,
 ) {
     val accent = MaterialTheme.colorScheme.primary
@@ -112,7 +119,12 @@ fun LauncherRoot(
                 drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.10f), Color.Transparent), c2, r2), r2, c2)
             },
     ) {
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        // Rádio má stavový riadok skrytý, no aj tak hlási jeho výšku -> bez tejto úpravy ostal hore prázdny pás.
+        // „Miesto pre stavový riadok“ je preto pevná výška, nezávislá od toho, čo systém práve hlási.
+        val context = LocalContext.current
+        val reserved = SystemBars.reservedTop(context, vm.statusBarSpace, vm.statusBarDp)
+        val insets = WindowInsets.safeDrawing.exclude(WindowInsets.statusBars).union(WindowInsets(top = reserved))
+        Box(Modifier.fillMaxSize().windowInsetsPadding(insets)) {
             HomeScreen(vm, onImportMap)
 
             AnimatedVisibility(
@@ -154,10 +166,21 @@ fun LauncherRoot(
             ) {
                 SettingsScreen(vm, onRequestLocation, onImportMap, onEnableBt, onPickBackupDir, onRestoreBackup)
             }
+
+            AnimatedVisibility(
+                visible = vm.screen == Screen.NOTIFS,
+                enter = fadeIn() + slideInVertically { it / 10 },
+                exit = fadeOut() + slideOutVertically { it / 10 },
+            ) {
+                NotifScreen(vm)
+            }
+
+            InAppPopup(vm, Modifier.align(Alignment.TopCenter))
         }
 
         vm.lastCrash?.let { text ->
             Dialog(onDismissRequest = { vm.dismissCrash() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                KeepBarsHidden()
                 Column(
                     Modifier
                         .fillMaxWidth(0.9f)

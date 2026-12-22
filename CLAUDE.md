@@ -2,8 +2,8 @@
 
 Android launcher (domovská obrazovka) pre čínske Android rádio v aute **Seat Altea** – **1 DIN rádio s pevným
 pásovým displejom** (napr. 1280×320). Repozitár github.com/e3fko/horizon-launcher. Vznikol kópiou Altea Launchera
-v2.12 (2 DIN, `../Altealauncher`, github.com/e3fko/altealauncher) – ten sa ďalej vyvíja samostatne, opravy treba
-prenášať ručne. Logo: `res/drawable/ic_launcher.xml` (slnko nad obzorom, meď #E0703A), kópia `docs/logo.svg`.
+v2.12 (2 DIN), z ktorého je dnes **Polaris** (`../polaris/Polarislauncher`, github.com/e3fko/Polaris-launcher). Od v2.0
+má Horizon všetky funkcie Polarisu 3.1 (pozri „Funkcie z Polarisu“); ďalšie zmeny treba prenášať ručne. Logo: `res/drawable/ic_launcher.xml` (slnko nad obzorom, meď #E0703A), kópia `docs/logo.svg`.
 Majiteľ komunikuje po **slovensky** – odpovedaj po slovensky, UI texty sú po slovensky.
 Chce kompletné, funkčné riešenia (nie útržky) a vždy otestované pred odovzdaním.
 
@@ -18,11 +18,15 @@ Chce kompletné, funkčné riešenia (nie útržky) a vždy otestované pred odo
 
 ## Build
 - `./gradlew :app:assembleDebug` (ak chýba wrapper: `gradle wrapper --gradle-version 8.9`)
-- CI: `.github/workflows/build.yml` → `:app:assembleRelease`, APK ako artefakt (release je podpísaný debug kľúčom)
+- CI: `.github/workflows/build.yml` → testy + `:app:assembleRelease`, artefakt `HorizonLauncher-<verzia>.apk`
+- **Podpis:** rovnaký stály kľúč ako Polaris, zo Secrets `POLARIS_KEYSTORE_BASE64`, `POLARIS_KEYSTORE_PASSWORD`,
+  `POLARIS_KEY_ALIAS`, `POLARIS_KEY_PASSWORD`. Kým v repozitári nie sú, CI iba varuje a APK má **náhodný podpis** (nedá sa
+  ním aktualizovať). Lokálny release podpisuje `~/.android/debug.keystore` = ten istý stály kľúč.
+- Unit testy: `./gradlew :app:testDebugUnitTest`
 
 ## Štruktúra (`app/src/main/java/sk/horizon/launcher/`)
 - `MainActivity.kt` – HOME aktivita, povolenia, výber .map súboru (SAF), CSV export, USB/BT prijímače (Android Auto)
-- `LauncherViewModel.kt` – celý stav launchera (obrazovky `Screen`: HOME, APPS, SETTINGS, TRIP, SLEEP, CAR)
+- `LauncherViewModel.kt` – celý stav launchera (obrazovky `Screen`: HOME, APPS, SETTINGS, TRIP, SLEEP, CAR, NOTIFS)
 - `CrashLog.kt` – zachytí pád do `files/crash.txt`, pri ďalšom štarte sa zobrazí dialóg s kopírovaním
 - `data/` – `Prefs` (SharedPreferences), `AppRepository` (zoznam aplikácií, predvolené pre panel),
   `CarData.kt` (tankovanie, pripomienky, história jázd v `files/cardata.json`, `SunCalc` východ/západ slnka)
@@ -36,6 +40,22 @@ Chce kompletné, funkčné riešenia (nie útržky) a vždy otestované pred odo
 - 1 DIN UI pravidlá: podstránky majú kompaktnú hlavičku `ScreenHeader` (44 dp, `Components.kt`), `SearchField`
   je vlastné 44 dp pole (OutlinedTextField má min. 56 dp); formuláre (`FormDialog` v CarScreen) pri otvorenej
   klávesnici skryjú nadpis a zmenšia sa nad ňu (`imePadding`), inak by klávesnica prekryla všetko.
+
+## Funkcie z Polarisu (v2.0, 2026-12-22)
+Prenesené trojcestným zlúčením (predok `95ce878` = v2.12) z Polarisu 3.1 (`d5ce16e`). **Podrobnosti a pasce sú v CLAUDE.md
+Polarisu** (v2.14 – v3.1) – platia aj tu, súbory majú rovnaké mená, iba balík `sk.horizon.launcher`.
+- `media/PhoneLink.kt`, `PhoneHttp.kt` (skladba z mobilu), `notif/` (upozornenia, párovanie, zvuk), `SystemBars.kt`,
+  `HorizonApp.kt` (v Polarise `PolarisApp`), `data/DirectBackup.kt`, `UsbStorage.kt`, `location/AutoZoom.kt`, `tools/GenSounds.java`.
+- **Addon je spoločný a nemení sa.** Protokol musí ostať: `"t":"polaris"`, `"PolarisAddon"` v `/ping`, `polaris-notif|` v `PairCrypto`.
+  Nepremenovať! Zmeny protokolu robiť naraz v addone, Polarise aj tu. Addon sa páruje iba s jedným rádiom.
+- Mená: prefs `horizon_launcher` / `horizon_trip` / `horizon_backup` / `horizon_phone`, logy `HorizonLink`, `HorizonMedia`, `HorizonNotif`,
+  `HorizonSound`, `HorizonZoom`, `HorizonBars`, `HorizonBackup`. Obnova prijme aj zálohu Polarisu (`altea_…zip`), ale iba cez systémový
+  výber súboru – zoznam v priamom režime ukazuje iba `horizon_…zip`.
+- Vzhľad ostal Horizonu: dlaždice sa nemenili (Polaris ich na domove nemá), pribudol iba `NotifBell` pri hodinách; podržanie hodín =
+  nastavenia. `NotifScreen`, `PairDialog`, `PhoneDiagDialog`, `PhoneMediaCard`, `NotifPopup` sú zmenšené pre 1 DIN.
+- Nový dialóg: `KeepBarsHidden()` + obsah do `StripDialogContent` (dialóg inak nemá zmenšenú hustotu zo `StripDensity`).
+- Overené v emulátore Android 10, 1280×320, s Addonom 3.0: skladba, ovládanie, párovanie, upozornenia, okienko cez inú aplikáciu, zvuk,
+  štart cez BOOT, výpadok mobilu, priblíženie, záloha/obnova bez DocumentsUI. **V aute neoverené.**
 
 ## Dôležité detaily / pasce
 - Mapový súbor sa kopíruje do `files/maps/current.map` (import cez systémový prehliadač súborov).

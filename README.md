@@ -5,7 +5,7 @@
 Launcher pre **1 DIN čínske Android rádio s pevným pásovým displejom** (napr. 1280×320, 1024×300).
 Celé rozhranie je v jednom rade: dlaždice | mapa | hudba | hodiny + palubný počítač.
 Vychádza z Launchera pre 2 DIN / 9" rádiá (1024×600, 1280×720) –
-[e3fko/altealauncher](https://github.com/e3fko/altealauncher).
+[Polaris](https://github.com/e3fko/Polaris-launcher). Od verzie 2.0 má **rovnaké funkcie ako Polaris 3.1**, iba s rozložením pre 1 DIN.
 
 - Rozhranie sa samo prispôsobí výške displeja (pri malej výške zmenší hustotu, aby sa všetko zmestilo).
   Ak je na konkrétnom rádiu všetko priveľké/primalé: **Nastavenia → Vzhľad → Veľkosť rozhrania** (80–125 %).
@@ -20,6 +20,10 @@ Vychádza z Launchera pre 2 DIN / 9" rádiá (1024×600, 1280×720) –
 | Offline mapa | Mapsforge mapa s polohou z GPS, tmavý režim, zoom – **bez internetu a bez SIM**; ťuknutie otvorí navigáciu |
 | Pokyny navigácie | „↱ 300 m Hlavná“ prečítané z upozornení Google Máp / Mapy.com / Waze / OsmAnd |
 | Hudba | čo práve hrá (Spotify, YouTube Music, rádio, BT audio…), obal albumu, priebeh, ◀◀ ▶/❚❚ ▶▶ |
+| Skladba z mobilu | cez Wi-Fi z doplnku [Polaris Addon](https://github.com/e3fko/android_auto_addon) – keď ZLink názov skladby neukáže; ◀◀ ▶/❚❚ ▶▶ ovládajú mobil, podržanie karty = diagnostika |
+| Upozornenia z mobilu | šifrovane z Polaris Addonu 3.0: zvonček pri hodinách, okienko aj cez Android Auto, zvuk |
+| Priblíženie podľa rýchlosti | v meste bližšie, na diaľnici ďalej (Nastavenia → Offline mapa) |
+| Záloha na USB | denne, 5 posledných dní; funguje aj na rádiách bez systémového výberu priečinka |
 | Auto → Tankovanie | kniha tankovania, reálna spotreba l/100 km (plná–plná), cena za km, náklady za mesiac |
 | Auto → Pripomienky | STK, EK, PZP, diaľničná známka (dátum), olej, rozvody (km) – upozornenie na domovskej obrazovke |
 | Auto → História jázd | každá jazda sa uloží, export knihy jázd do CSV (Excel) |
@@ -48,11 +52,11 @@ Tlačidlo **Späť** launcher nikdy nezavrie, tlačidlo **Domov** zavrie zásuvk
 ## 2. Inštalácia do rádia
 1. Skopíruj APK na USB kľúč → v rádiu otvor cez správcu súborov → Inštalovať
    (povoľ inštaláciu z neznámych zdrojov).
-2. Stlač **Domov** → vyber **Altea Launcher** → **Vždy**.
+2. Stlač **Domov** → vyber **Horizon Launcher** → **Vždy**.
    Na FYT rádiách: *Nastavenia → Továrenské/Systém → Predvolený launcher* (heslo býva `3368`, `8888` alebo `1617`).
    Alebo v launcheri: Nastavenia → *Predvolený launcher*.
 3. Pri prvom spustení povoľ **polohu** (rýchlomer).
-4. V karte hudby klepni **Povoliť** → zapni *Altea Launcher* v *Prístupe k upozorneniam*.
+4. V karte hudby klepni **Povoliť** → zapni *Horizon Launcher* v *Prístupe k upozorneniam*.
 
 ### Ak rádio nemá obrazovku „Prístup k upozorneniam“
 Pripoj rádio k PC cez USB/ADB (alebo cez Wi-Fi ADB) a spusti:
@@ -65,6 +69,12 @@ Na Android 7–8:
 ```
 adb shell settings put secure enabled_notification_listeners sk.horizon.launcher/sk.horizon.launcher.media.MediaListenerService
 ```
+
+## Spojenie s mobilom (Polaris Addon)
+1. Do **mobilu** nainštaluj [Polaris Addon](https://github.com/e3fko/android_auto_addon) 3.0 alebo novší (ten istý ako pre Polaris) a povoľ mu prístup k upozorneniam.
+2. Pripoj mobil k rádiu (bezdrôtové Android Auto / ZLink alebo rovnaká Wi-Fi). Horizon ho nájde sám.
+3. Upozornenia: v mobile *Upozornenia → Spárovať rádio*, v rádiu ťukni na **zvonček → Spárovať s mobilom** a opíš kód.
+   Addon môže byť spárovaný iba s jedným rádiom naraz.
 
 ## Offline mapa (bez SIM karty)
 1. Na PC / mobile stiahni mapu: **https://download.mapsforge.org/maps/v5/europe/slovakia.map**

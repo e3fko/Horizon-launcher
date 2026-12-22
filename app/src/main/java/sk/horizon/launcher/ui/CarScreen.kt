@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import sk.horizon.launcher.KeepBarsHidden
 import sk.horizon.launcher.LauncherViewModel
 import sk.horizon.launcher.Screen
 import sk.horizon.launcher.data.CarDataRepository
@@ -792,6 +793,7 @@ private fun FormDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        KeepBarsHidden()
         // 1 DIN: klávesnica zaberie väčšinu výšky -> dialóg sa zmenší nad ňu, nadpis sa skryje
         // a vyplňované pole sa posunie do viditeľnej časti
         val ime = WindowInsets.isImeVisible
@@ -829,6 +831,7 @@ private fun FormDialog(
 @Composable
 private fun ConfirmDialog(text: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
+        KeepBarsHidden()
         Column(
             Modifier.clip(RoundedCornerShape(20.dp)).background(Palette.Dialog).padding(horizontal = 18.dp, vertical = 10.dp),
         ) {
