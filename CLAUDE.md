@@ -46,7 +46,7 @@ Prenesené trojcestným zlúčením (predok `95ce878` = v2.12) z Polarisu 3.1 (`
 Polarisu** (v2.14 – v3.1) – platia aj tu, súbory majú rovnaké mená, iba balík `sk.horizon.launcher`.
 - `media/PhoneLink.kt`, `PhoneHttp.kt` (skladba z mobilu), `notif/` (upozornenia, párovanie, zvuk), `SystemBars.kt`,
   `HorizonApp.kt` (v Polarise `PolarisApp`), `data/DirectBackup.kt`, `UsbStorage.kt`, `location/AutoZoom.kt`, `tools/GenSounds.java`.
-- **Addon je spoločný a nemení sa.** Protokol musí ostať: `"t":"polaris"`, `"PolarisAddon"` v `/ping`, `polaris-notif|` v `PairCrypto`.
+- **Addon je spoločný** (od 2026-12-22 „Android Addon 2.0“, novší ako „Polaris Addon 3.0“). Protokol musí ostať: `"t":"polaris"`, `"PolarisAddon"` v `/ping`, `polaris-notif|` v `PairCrypto`.
   Nepremenovať! Zmeny protokolu robiť naraz v addone, Polarise aj tu. Addon sa páruje iba s jedným rádiom.
 - Mená: prefs `horizon_launcher` / `horizon_trip` / `horizon_backup` / `horizon_phone`, logy `HorizonLink`, `HorizonMedia`, `HorizonNotif`,
   `HorizonSound`, `HorizonZoom`, `HorizonBars`, `HorizonBackup`. Obnova prijme aj zálohu Polarisu (`altea_…zip`), ale iba cez systémový

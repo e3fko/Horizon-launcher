@@ -263,7 +263,7 @@ fun PairDialog(onClose: () -> Unit) {
                     Spacer(Modifier.height(4.dp))
                     Text(
                         "1. Mobil musí byť pripojený k rádiu (Android Auto / Wi-Fi).\n" +
-                            "2. V mobile otvor Polaris Addon → Upozornenia → „Spárovať rádio“.\n" +
+                            "2. V mobile otvor Android Addon → Upozornenia → „Spárovať rádio“.\n" +
                             "3. Opíš sem 6-miestny kód.",
                         fontSize = 13.sp, lineHeight = 17.sp, color = Palette.TextSecondary,
                     )

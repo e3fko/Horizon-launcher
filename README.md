@@ -20,8 +20,8 @@ Vychádza z Launchera pre 2 DIN / 9" rádiá (1024×600, 1280×720) –
 | Offline mapa | Mapsforge mapa s polohou z GPS, tmavý režim, zoom – **bez internetu a bez SIM**; ťuknutie otvorí navigáciu |
 | Pokyny navigácie | „↱ 300 m Hlavná“ prečítané z upozornení Google Máp / Mapy.com / Waze / OsmAnd |
 | Hudba | čo práve hrá (Spotify, YouTube Music, rádio, BT audio…), obal albumu, priebeh, ◀◀ ▶/❚❚ ▶▶ |
-| Skladba z mobilu | cez Wi-Fi z doplnku [Polaris Addon](https://github.com/e3fko/android_auto_addon) – keď ZLink názov skladby neukáže; ◀◀ ▶/❚❚ ▶▶ ovládajú mobil, podržanie karty = diagnostika |
-| Upozornenia z mobilu | šifrovane z Polaris Addonu 3.0: zvonček pri hodinách, okienko aj cez Android Auto, zvuk |
+| Skladba z mobilu | cez Wi-Fi z doplnku [Android Addon](https://github.com/e3fko/android_auto_addon) – keď ZLink názov skladby neukáže; ◀◀ ▶/❚❚ ▶▶ ovládajú mobil, podržanie karty = diagnostika |
+| Upozornenia z mobilu | šifrovane z Android Addonu: zvonček pri hodinách, okienko aj cez Android Auto, zvuk |
 | Priblíženie podľa rýchlosti | v meste bližšie, na diaľnici ďalej (Nastavenia → Offline mapa) |
 | Záloha na USB | denne, 5 posledných dní; funguje aj na rádiách bez systémového výberu priečinka |
 | Auto → Tankovanie | kniha tankovania, reálna spotreba l/100 km (plná–plná), cena za km, náklady za mesiac |
@@ -70,8 +70,8 @@ Na Android 7–8:
 adb shell settings put secure enabled_notification_listeners sk.horizon.launcher/sk.horizon.launcher.media.MediaListenerService
 ```
 
-## Spojenie s mobilom (Polaris Addon)
-1. Do **mobilu** nainštaluj [Polaris Addon](https://github.com/e3fko/android_auto_addon) 3.0 alebo novší (ten istý ako pre Polaris) a povoľ mu prístup k upozorneniam.
+## Spojenie s mobilom (Android Addon)
+1. Do **mobilu** nainštaluj [Android Addon](https://github.com/e3fko/android_auto_addon) 2.0 (predtým Polaris Addon; ten istý ako pre Polaris) a povoľ mu prístup k upozorneniam.
 2. Pripoj mobil k rádiu (bezdrôtové Android Auto / ZLink alebo rovnaká Wi-Fi). Horizon ho nájde sám.
 3. Upozornenia: v mobile *Upozornenia → Spárovať rádio*, v rádiu ťukni na **zvonček → Spárovať s mobilom** a opíš kód.
    Addon môže byť spárovaný iba s jedným rádiom naraz.
