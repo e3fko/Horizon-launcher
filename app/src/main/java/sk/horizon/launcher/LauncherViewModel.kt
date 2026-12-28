@@ -24,6 +24,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import org.mapsforge.map.reader.MapFile
 import sk.horizon.launcher.data.AppInfo
+import sk.horizon.launcher.data.MapStore
 import sk.horizon.launcher.data.BackupManager
 import sk.horizon.launcher.data.CarDataRepository
 import sk.horizon.launcher.data.FoundBackup
@@ -34,6 +35,7 @@ import sk.horizon.launcher.data.TripRecord
 import sk.horizon.launcher.data.AppRepository
 import sk.horizon.launcher.data.Prefs
 import sk.horizon.launcher.location.AutoZoom
+import sk.horizon.launcher.location.MapHeading
 import sk.horizon.launcher.location.SpeedRepository
 import sk.horizon.launcher.media.MediaRepository
 import sk.horizon.launcher.ui.DEFAULT_MAP_LAYERS
@@ -91,19 +93,21 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     // ---------- offline mapa ----------
-    /** Mapový súbor je skopírovaný do interného úložiska launchera. */
-    val mapFile: File get() = File(ctx.filesDir, "maps/current.map")
-    var mapAvailable by mutableStateOf(File(app.filesDir, "maps/current.map").exists())
+    /** Mapové súbory (jeden na krajinu) sú skopírované do interného úložiska launchera. */
+    private val mapStore = MapStore(File(app.filesDir, "maps")).apply { migrate(prefs.mapName) }
+    var mapFiles by mutableStateOf(mapStore.list())
         private set
+    val mapAvailable: Boolean get() = mapFiles.isNotEmpty()
     var mapVersion by mutableIntStateOf(0)
         private set
     /** Riadi LauncherRoot pri prechode do/zo spánku (pozri [MapOwner]). */
     var mapOwner by mutableStateOf(MapOwner.MAIN)
-    var mapName by mutableStateOf(prefs.mapName)
-        private set
     var mapImporting by mutableStateOf(false)
         private set
     var mapImportProgress by mutableFloatStateOf(0f)
+        private set
+    /** „2/3“ pri nahrávaní viacerých máp naraz, inak prázdne. */
+    var mapImportStep by mutableStateOf("")
         private set
     var mapZoom by mutableIntStateOf(prefs.mapZoom.coerceIn(MIN_ZOOM, MAX_ZOOM))
         private set
@@ -116,6 +120,11 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         private set
     private val zoomer = AutoZoom()
     private var zoomFixMs = 0L
+    var rotateMap by mutableStateOf(prefs.rotateMap)
+        private set
+    /** Smer, ktorý je na mape hore (0 = sever). */
+    var mapHeading by mutableFloatStateOf(0f)
+        private set
     var darkMap by mutableStateOf(prefs.darkMap)
         private set
 
@@ -160,7 +169,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         refreshApps()
-        viewModelScope.launch { speed.state.collect(::autoZoomTick) }
+        viewModelScope.launch { speed.state.collect { autoZoomTick(it); headingTick(it) } }
         // ukončená jazda -> kniha jázd
         speed.onTripFinished = { t, end, lat, lon ->
             car.addTrip(
@@ -408,6 +417,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     fun recenterMap() {
         mapFollow = true
+        headingTick(speed.state.value)
     }
 
     /** Zoom zmenený gestom priamo na mape. */
@@ -436,6 +446,18 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         shownZoom = z
     }
 
+    /** Kým používateľ mapu posúva, alebo auto stojí či nemá signál, otočenie ostáva. */
+    private fun headingTick(s: sk.horizon.launcher.location.GpsState) {
+        if (!rotateMap || !mapFollow || s.fixLost) return
+        mapHeading = MapHeading.next(mapHeading, s.bearing ?: return)
+    }
+
+    fun updateRotateMap(v: Boolean) {
+        rotateMap = v
+        prefs.rotateMap = v
+        if (v) headingTick(speed.state.value) else mapHeading = 0f
+    }
+
     fun updateAutoZoom(v: Boolean) {
         autoZoom = v
         prefs.autoZoom = v
@@ -457,28 +479,30 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         prefs.darkMap = v
     }
 
-    /** Skopíruje vybraný .map súbor (USB kľúč, Stiahnuté…) do launchera a overí ho. */
-    fun importMap(uri: Uri) {
-        if (mapImporting) return
+    /** Skopíruje vybrané .map súbory (USB kľúč, Stiahnuté…) do launchera a overí ich. */
+    fun importMaps(uris: List<Uri>) {
+        if (mapImporting || uris.isEmpty()) return
         viewModelScope.launch {
             mapImporting = true
-            mapImportProgress = 0f
-            val result = withContext(Dispatchers.IO) { copyMap(uri) }
-            mapImporting = false
-            if (result == null) {
-                mapAvailable = true
-                mapVersion++
-                toast("Mapa nahratá")
-            } else {
-                toast(result)
+            val errors = mutableListOf<String>()
+            uris.forEachIndexed { i, uri ->
+                mapImportStep = if (uris.size > 1) "${i + 1}/${uris.size}" else ""
+                mapImportProgress = 0f
+                withContext(Dispatchers.IO) { copyMap(uri) }?.let { errors += it }
             }
+            mapFiles = mapStore.list()
+            mapVersion++
+            mapImporting = false
+            toast(
+                if (errors.isEmpty()) "Nahraté mapy: " + mapFiles.joinToString { MapStore.labelOf(it.name) }
+                else errors.joinToString("\n")
+            )
         }
     }
 
     /** @return null pri úspechu, inak text chyby */
     private fun copyMap(uri: Uri): String? {
-        val dir = File(ctx.filesDir, "maps").apply { mkdirs() }
-        val tmp = File(dir, "import.tmp")
+        val tmp = mapStore.tmpFile()
         var name = "mapa.map"
         var total = -1L
         try {
@@ -489,6 +513,10 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                     if (ni >= 0) name = c.getString(ni) ?: name
                     if (si >= 0 && !c.isNull(si)) total = c.getLong(si)
                 }
+            }
+            val free = tmp.parentFile?.usableSpace ?: Long.MAX_VALUE
+            if (total > 0 && free < total + MAP_RESERVE_BYTES) {
+                return "$name: málo miesta v rádiu (treba ${total shr 20} MB, voľných ${free shr 20} MB)"
             }
             val input = ctx.contentResolver.openInputStream(uri) ?: return "Súbor sa nedá otvoriť"
             input.use { inp ->
@@ -509,12 +537,12 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                 MapFile(tmp).close()
             } catch (e: Exception) {
                 tmp.delete()
-                return "Toto nie je mapa Mapsforge (.map)"
+                return "$name nie je mapa Mapsforge (.map)"
             }
-            mapFile.delete()
-            if (!tmp.renameTo(mapFile)) return "Mapu sa nepodarilo uložiť"
-            prefs.mapName = name
-            mapName = name
+            if (!mapStore.commit(tmp, name)) {
+                tmp.delete()
+                return "Mapu sa nepodarilo uložiť"
+            }
             return null
         } catch (e: Exception) {
             tmp.delete()
@@ -522,13 +550,11 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun deleteMap() {
-        mapFile.delete()
-        mapAvailable = false
+    fun deleteMap(file: File) {
+        file.delete()
+        mapFiles = mapStore.list()
         mapVersion++
-        prefs.mapName = ""
-        mapName = ""
-        toast("Mapa odstránená")
+        toast("Mapa odstránená: ${MapStore.labelOf(file.name)}")
     }
 
     fun resetTrip() {
@@ -1036,6 +1062,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         const val MUSIC_TAG = "HorizonMusic"
         const val BACKUP_TAG = "HorizonBackup"
+        /** Koľko miesta má po nahratí mapy v rádiu ostať. */
+        private const val MAP_RESERVE_BYTES = 200L shl 20
         const val MIN_ZOOM = 10
         const val MAX_ZOOM = 19
     }

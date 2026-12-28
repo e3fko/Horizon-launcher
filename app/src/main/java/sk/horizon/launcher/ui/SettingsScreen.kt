@@ -78,6 +78,7 @@ import androidx.compose.ui.window.DialogProperties
 import sk.horizon.launcher.AA_SLOT
 import sk.horizon.launcher.KeepBarsHidden
 import sk.horizon.launcher.LauncherViewModel
+import sk.horizon.launcher.data.MapStore
 import sk.horizon.launcher.Screen
 import sk.horizon.launcher.data.BackupManager
 import sk.horizon.launcher.data.FoundBackup
@@ -257,15 +258,21 @@ fun SettingsScreen(
                     Spacer(Modifier.height(6.dp))
                     ActionRow(
                         Icons.Rounded.Map,
-                        if (vm.mapAvailable) "Zmeniť mapu" else "Nahrať mapu",
+                        if (vm.mapAvailable) "Pridať alebo aktualizovať mapy" else "Nahrať mapy",
                         when {
                             vm.mapImporting -> "Nahrávam…"
-                            vm.mapAvailable -> vm.mapName.ifBlank { "Mapa je nahratá" }
-                            else -> "Vyber súbor .map z USB kľúča alebo Stiahnutých"
+                            else -> {
+                                val missing = MapStore.missing(vm.mapFiles)
+                                (if (missing.isEmpty()) "" else "Chýba: ${missing.joinToString()}. ") +
+                                    "Vyber súbory .map z USB kľúča alebo Stiahnutých, aj viac naraz"
+                            }
                         },
                     ) { onImportMap() }
-                    if (vm.mapAvailable) {
-                        ActionRow(Icons.Rounded.Delete, "Odstrániť mapu", "Uvoľní miesto v rádiu") { vm.deleteMap() }
+                    vm.mapFiles.forEach { f ->
+                        ActionRow(
+                            Icons.Rounded.Delete, "Odstrániť mapu: ${MapStore.labelOf(f.name)}",
+                            "Uvoľní ${f.length() shr 20} MB v rádiu",
+                        ) { vm.deleteMap(f) }
                     }
                     Spacer(Modifier.height(8.dp))
                     Text("Farba mapy", fontSize = 17.sp)
@@ -305,6 +312,11 @@ fun SettingsScreen(
                     ) { layersOpen = true }
 
                     Spacer(Modifier.height(10.dp))
+                    SwitchRow(
+                        "Otáčať mapu podľa smeru jazdy",
+                        "Smer jazdy je vždy hore. Keď je vypnuté, hore je sever.",
+                        vm.rotateMap, vm::updateRotateMap,
+                    )
                     AutoZoomSettings(vm)
                 }
             }

@@ -12,8 +12,8 @@ android {
         applicationId = "sk.horizon.launcher" // iný balík ako Altea Launcher (2 DIN) – dajú sa mať obe naraz
         minSdk = 24          // Android 7.0+ (väčšina čínskych rádií)
         targetSdk = 35
-        versionCode = 3
-        versionName = "2.0.1"
+        versionCode = 4
+        versionName = "2.1"
     }
 
     // Stály podpisový kľúč (ten istý ako Polaris): na GitHube zo Secrets, lokálne ~/.android/debug.keystore.
