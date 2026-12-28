@@ -22,6 +22,10 @@ Chce kompletné, funkčné riešenia (nie útržky) a vždy otestované pred odo
 - **Podpis:** rovnaký stály kľúč ako Polaris, zo Secrets `POLARIS_KEYSTORE_BASE64`, `POLARIS_KEYSTORE_PASSWORD`,
   `POLARIS_KEY_ALIAS`, `POLARIS_KEY_PASSWORD`. Kým v repozitári nie sú, CI iba varuje a APK má **náhodný podpis** (nedá sa
   ním aktualizovať). Lokálny release podpisuje `~/.android/debug.keystore` = ten istý stály kľúč.
+- **GitHub Release:** tag `v<verzia>`, názov iba číslo verzie, poznámky po slovensky (hore upozornenie „Starú verziu neodinštaluj“),
+  APK `HorizonLauncher-<verzia>.apk`. Pred priložením vždy over podpis: `apksigner verify --print-certs` musí dať `823f4fd9…f19e1484`.
+  **Stav 2026-12-28: Secrets v repozitári Horizonu chýbajú**, APK z CI (aj z tagu `v2.1`) má náhodný podpis – do Release ho nedávať.
+  Release 2.1 má preto APK zostavené lokálne z tagu `v2.1` (`:app:assembleRelease`). Po doplnení Secrets túto poznámku zmazať.
 - Unit testy: `./gradlew :app:testDebugUnitTest`
 
 ## Štruktúra (`app/src/main/java/sk/horizon/launcher/`)
@@ -63,7 +67,10 @@ Polarisu** (v2.14 – v3.1) – platia aj tu, súbory majú rovnaké mená, iba 
   `MultiMapDataStore(RETURN_ALL)`; poškodený súbor sa preskočí.
 - **Otáčanie mapy (v2.1):** `location/MapHeading.kt` (zmeny < 3° sa ignorujú), VM `mapHeading`, Prefs `rotateMap`. Počas ručného
   posunu, státia a bez signálu otočenie ostáva. Pri otáčaní kreslí popisy samostatná `LabelLayer` (inak by boli hore nohami) a
-  cache dlaždíc je väčšia. Značky sú „billboard“ – uhol šípky = smer jazdy + otočenie mapy. Spánková mapa sa neotáča.
+  cache dlaždíc je väčšia. Značky sú „billboard“ – uhol šípky = smer jazdy + otočenie mapy. Otáča sa aj spánková mapa (`goSleep` obnoví sledovanie polohy).
+- **Plynulý pohyb mapy (v2.2):** `location/MapGlide.kt` – medzi polohami z GPS (1×/s) sa poloha aj otočenie lineárne dopočítavajú (mapa je
+  najviac asi 1 s pozadu, nikdy nepredbieha). `showPosition` v `OfflineMap` kreslí najviac 30×/s a iba pri zmene ≥ 1 px / 0,4°.
+  Poloha sa zarovnáva na pixel + 0,25: Mapsforge stred zaokrúhľuje, ale značku odsekáva, inak sa šípka trasie.
 - **Priblíženie nad 120 km/h (v2.1):** piate pásmo `AutoZoom`, Prefs `autoZoom_4` (kým nie je uložené: najviac stupeň pod `autoZoom_3`).
 - Jazda na skutočnom tablete: poloha s rýchlosťou a smerom sa dá podstrčiť iba testovacou appkou (`addTestProvider`), `cmd location` smer nevie.
   Mapa Slovenska: https://download.mapsforge.org/maps/v5/europe/slovakia.map
@@ -109,6 +116,7 @@ Polarisu** (v2.14 – v3.1) – platia aj tu, súbory majú rovnaké mená, iba 
   `adb shell cmd location set-location-enabled false`. Rýchlosť: `geo fix lon lat alt sats uzly`.
 
 ## Overené / otvorené
+- v2.2 (2026-12-28): plynulý pohyb mapy, otáčanie v spánku – overené na tablete (Horizon) so simulovanou jazdou 60 km/h v zákrutách, hlavná aj spánková mapa. **V aute neoverené.**
 - v2.1 (2026-12-28): overené na tablete Lenovo TB336FU (Android 16) so simulovanou jazdou – 3 mapy naraz (trojmedzie pri Čiernom), hranica na D2,
   otáčanie, posun, prepínač, 110/130 km/h, spánok. **V aute neoverené** (výkon rádia pri otáčaní).
 - Funguje: základný launcher, mapa, palubný počítač, spánok, tankovanie, pripomienky, história jázd (na tablete).
